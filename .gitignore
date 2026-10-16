@@ -1,0 +1,22 @@
+# build
+build/
+_skbuild/
+*.pyd
+*.so
+*.egg-info/
+__pycache__/
+.pytest_cache/
+
+# environments
+.venv/
+
+# generated data and checkpoints (regenerate with make data / make train)
+data/
+checkpoints/
+runs/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
