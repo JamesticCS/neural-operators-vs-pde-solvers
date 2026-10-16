@@ -26,9 +26,8 @@ FetchContent_MakeAvailable(pocketfft)
 
 add_library(pdecore STATIC
   cpp/common/version.cpp)
-target_include_directories(pdecore PUBLIC
-  ${CMAKE_CURRENT_SOURCE_DIR}/cpp
-  ${pocketfft_SOURCE_DIR})
+target_include_directories(pdecore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/cpp)
+target_include_directories(pdecore SYSTEM PUBLIC ${pocketfft_SOURCE_DIR})
 target_compile_definitions(pdecore PUBLIC
   PDE_VERSION="${PROJECT_VERSION}"
   POCKETFFT_NO_MULTITHREADING)
