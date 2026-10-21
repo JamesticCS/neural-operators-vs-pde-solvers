@@ -1,7 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 #include "common/grid.hpp"
@@ -153,6 +155,97 @@ TEST_CASE("inviscid Burgers: transonic rarefaction (entropy condition, no expans
     REQUIRE(std::abs(u[n / 2 - 1]) < 0.05);  // an expansion shock would leave -1 / +1 here
     REQUIRE(std::abs(u[n / 2]) < 0.05);
   }
+}
+
+namespace {
+std::vector<double> random_steps(int n, unsigned seed) {
+  // deterministic pseudo-random piecewise-constant data with mixed signs
+  std::vector<double> u(n);
+  unsigned s = seed;
+  auto rnd = [&]() { s = s * 1664525u + 1013904223u; return (s >> 8) / double(1u << 24); };
+  double v = 2 * rnd() - 1;
+  int next = 0;
+  for (int i = 0; i < n; ++i) {
+    if (i == next) { v = 2 * rnd() - 1; next = i + 10 + static_cast<int>(rnd() * n / 5); }
+    u[i] = v;
+  }
+  return u;
+}
+
+double total_variation(const std::vector<double>& u) {
+  double tv = 0;
+  for (std::size_t i = 0; i < u.size(); ++i) tv += std::abs(u[(i + 1) % u.size()] - u[i]);
+  return tv;
+}
+}  // namespace
+
+TEST_CASE("inviscid Burgers: reflection symmetry u(x) -> -u(-x) holds to round-off") {
+  // Exercises every sign combination of the Godunov flux (left- and right-moving shocks).
+  const int n = 256;
+  for (auto s : {FvScheme::Godunov, FvScheme::MUSCL}) {
+    for (unsigned seed : {1u, 2u, 3u}) {
+      auto u0 = random_steps(n, seed);
+      std::vector<double> v0(n);
+      for (int i = 0; i < n; ++i) v0[i] = -u0[n - 1 - i];
+      auto u = run(n, s, 0.45, u0, 0.3);
+      auto v = run(n, s, 0.45, v0, 0.3);
+      double m = 0;
+      for (int i = 0; i < n; ++i) m = std::max(m, std::abs(v[i] + u[n - 1 - i]));
+      REQUIRE(m < 1e-12);
+    }
+  }
+}
+
+TEST_CASE("inviscid Burgers: left-moving shock at the Rankine-Hugoniot speed") {
+  // u0 = 0.5 on [0, 0.5), -1 on [0.5, 1): shock at 0.5 with speed (0.5 - 1)/2 = -0.25.
+  const int n = 1600;
+  std::vector<double> u0(n);
+  for (int i = 0; i < n; ++i) u0[i] = ((i + 0.5) / n < 0.5) ? 0.5 : -1.0;
+  auto pos = [&](const std::vector<double>& u) {  // where u crosses -0.25 going down, x in (0.3, 0.5)
+    for (int i = 0; i < n - 1; ++i) {
+      const double x0 = (i + 0.5) / n;
+      if (x0 > 0.3 && x0 < 0.5 && u[i] >= -0.25 && u[i + 1] < -0.25)
+        return x0 + (u[i] + 0.25) / (u[i] - u[i + 1]) / n;
+    }
+    return -1.0;
+  };
+  for (auto s : {FvScheme::Godunov, FvScheme::MUSCL}) {
+    const double x1 = pos(run(n, s, 0.45, u0, 0.1)), x2 = pos(run(n, s, 0.45, u0, 0.5));
+    std::printf("left shock: x(0.1)=%.5f (0.47500) x(0.5)=%.5f (0.37500) speed=%.5f\n", x1, x2, (x2 - x1) / 0.4);
+    REQUIRE(std::abs(x1 - 0.475) < 3.0 / n);
+    REQUIRE(std::abs(x2 - 0.375) < 3.0 / n);
+    REQUIRE(std::abs((x2 - x1) / 0.4 + 0.25) < 0.01);
+  }
+}
+
+TEST_CASE("inviscid Burgers: total variation non-increasing and maximum principle") {
+  const int n = 400;
+  for (auto s : {FvScheme::Godunov, FvScheme::MUSCL}) {
+    auto u0 = random_steps(n, 7u);
+    const double lo = *std::min_element(u0.begin(), u0.end());
+    const double hi = *std::max_element(u0.begin(), u0.end());
+    auto u = u0;
+    double tv = total_variation(u0);
+    pde::InviscidBurgers b(n, 1.0, s, 0.45);
+    for (int k = 0; k < 20; ++k) {
+      b.evolve(u.data(), 0.05);
+      const double tv_new = total_variation(u);
+      REQUIRE(tv_new <= tv + 1e-12);
+      tv = tv_new;
+      for (double v : u) {
+        REQUIRE(v >= lo - 1e-12);
+        REQUIRE(v <= hi + 1e-12);
+      }
+    }
+  }
+}
+
+TEST_CASE("inviscid Burgers: non-finite input returns NaN instead of hanging") {
+  std::vector<double> u(32, 0.1);
+  u[5] = std::numeric_limits<double>::infinity();
+  pde::InviscidBurgers b(32, 1.0, FvScheme::MUSCL, 0.45);
+  b.evolve(u.data(), 0.1);
+  REQUIRE(std::isnan(u[0]));
 }
 
 TEST_CASE("inviscid Burgers: total mass conserved to round-off") {
