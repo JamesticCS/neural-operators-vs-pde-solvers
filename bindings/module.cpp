@@ -24,6 +24,7 @@ Array evolve(pde::Solver& s, const Array& u0, double t) {
   const int S = s.state_size();
   if (u0.ndim() != 1 || u0.shape(0) != S)
     throw std::invalid_argument("state must be 1-D of length " + std::to_string(S));
+  if (!(t >= 0.0)) throw std::invalid_argument("t must be non-negative");
   Array out(S);
   std::copy(u0.data(), u0.data() + S, out.mutable_data());
   {

@@ -40,6 +40,26 @@ TEST_CASE("viscous Burgers: ETDRK4 is fourth order in time (Cole-Hopf)") {
   REQUIRE(errs.back() < 1e-6);
 }
 
+TEST_CASE("viscous Burgers: fourth order in time with strong nonlinearity") {
+  // a = 0.95, nu = 0.1: max|u| ~ 0.6 with a steep front, so N(u) dominates the step error
+  const double nu = 0.1, a = 0.95, T = 1.0;
+  const int n = 256;
+  std::vector<double> errs;
+  for (double dt : {0.1, 0.05, 0.025}) {
+    pde::ViscousBurgers s(n, L2pi, nu, dt);
+    auto u = testing::sample(n, L2pi, [&](double x) { return cole_hopf(x, 0, nu, a); });
+    s.evolve(u.data(), T);
+    auto ex = testing::sample(n, L2pi, [&](double x) { return cole_hopf(x, T, nu, a); });
+    errs.push_back(testing::max_abs(u, ex));
+  }
+  const double p1 = testing::order(errs[0], errs[1]), p2 = testing::order(errs[1], errs[2]);
+  std::printf("burgers strong: err %.3e %.3e %.3e, order %.2f %.2f\n", errs[0], errs[1], errs[2], p1, p2);
+  REQUIRE(p1 > 3.5);
+  REQUIRE(p1 < 4.5);
+  REQUIRE(p2 > 3.5);
+  REQUIRE(p2 < 4.5);
+}
+
 TEST_CASE("viscous Burgers: spectral convergence in n for a steep front") {
   const double nu = 0.02, a = 0.9, T = 1.0, dt = 2e-3;
   std::vector<double> errs;

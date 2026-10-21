@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <stdexcept>
 #include <vector>
 
 #include "common/etdrk4.hpp"
@@ -16,17 +17,22 @@ namespace pde {
 class PseudoSpectral1D : public Solver {
  public:
   PseudoSpectral1D(int n, double length, double dt, double keep_fraction)
-      : n_(n), length_(length), dt_(dt), fft_(n),
+      : n_(check_n(n)), length_(length), dt_(dt), fft_(n),
         k_(rfft_wavenumbers(n, length)), mask_(dealias_mask(n, keep_fraction)),
-        vhat_(n / 2 + 1), work_hat_(n / 2 + 1), work_(n) {}
+        vhat_(n / 2 + 1), work_hat_(n / 2 + 1), work_(n) {
+    if (!(dt > 0.0) || !(length > 0.0)) throw std::invalid_argument("dt and L must be positive");
+  }
 
   int state_size() const override { return n_; }
 
+  // t == 0 is the identity (the input is returned unfiltered). For t > 0 the state
+  // is projected onto the dealiased modes first, so content above the cut-off in
+  // the input is discarded: initial data should be resolved on this grid.
   void evolve(double* u, double t) override {
-    if (t <= 0.0) return;
+    if (!(t > 0.0)) return;
     const int steps = std::max(1, static_cast<int>(std::ceil(t / dt_ - 1e-9)));
     const double h = t / steps;
-    if (h != etd_.h()) etd_.setup(linear_symbol(), h);
+    if (std::abs(h - etd_.h()) > 1e-12 * h) etd_.setup(linear_symbol(), h);
     fft_.forward(u, vhat_.data());
     for (std::size_t j = 0; j < vhat_.size(); ++j) vhat_[j] *= mask_[j];
     auto nl = [this](const cplx* in, cplx* out) { nonlinear(in, out); };
@@ -35,6 +41,11 @@ class PseudoSpectral1D : public Solver {
   }
 
  protected:
+  static int check_n(int n) {
+    if (n < 4) throw std::invalid_argument("n must be >= 4");
+    return n;
+  }
+
   virtual std::vector<cplx> linear_symbol() const = 0;
   virtual void nonlinear(const cplx* vhat, cplx* out) = 0;
 

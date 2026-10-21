@@ -75,10 +75,29 @@ TEST_CASE("KdV: single soliton, fourth order in time") {
     errs.push_back(testing::rel_l2(u, ex));
     std::printf("kdv soliton dt=%.0e rel err %.3e\n", dt, errs.back());
   }
-  const double p = testing::order(errs[0], errs[1]);
-  std::printf("kdv soliton order %.2f, %.2f\n", p, testing::order(errs[1], errs[2]));
+  const double p = testing::order(errs[0], errs[1]), p2 = testing::order(errs[1], errs[2]);
+  std::printf("kdv soliton order %.2f, %.2f\n", p, p2);
   REQUIRE(p > 3.5);
+  REQUIRE(p < 4.5);
+  REQUIRE(p2 > 3.5);
+  REQUIRE(p2 < 4.5);
   REQUIRE(errs.back() < 1e-6);
+}
+
+TEST_CASE("KdV: spectral convergence in n, including odd n") {
+  const double L = 40.0, c = 2.0, x0 = 18.0, T = 1.0, dt = 5e-4;
+  std::vector<double> errs;
+  for (int n : {96, 128, 192, 255}) {
+    pde::KdV s(n, L, dt);
+    auto u = testing::sample(n, L, [&](double x) { return soliton(x, 0, c, x0, L); });
+    s.evolve(u.data(), T);
+    auto ex = testing::sample(n, L, [&](double x) { return soliton(x, T, c, x0, L); });
+    errs.push_back(testing::rel_l2(u, ex));
+    std::printf("kdv n=%d rel err %.3e\n", n, errs.back());
+  }
+  REQUIRE(errs[1] < 0.1 * errs[0]);
+  REQUIRE(errs[2] < 0.01 * errs[1]);
+  REQUIRE(errs[3] < 1e-8);
 }
 
 TEST_CASE("KdV: two solitons pass through each other (Hirota solution) and invariants hold") {

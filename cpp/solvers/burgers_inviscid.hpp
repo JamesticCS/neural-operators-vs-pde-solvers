@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <memory>
+#include <stdexcept>
 #include <vector>
 
 #include "common/finite_volume.hpp"
@@ -22,7 +24,11 @@ class InviscidBurgers : public Solver {
  public:
   InviscidBurgers(int n, double length, FvScheme scheme, double cfl)
       : n_(n), length_(length), dx_(length / n), scheme_(scheme), cfl_(cfl),
-        flux_(n), slope_(n), u1_(n), rhs_(n) {}
+        flux_(n), slope_(n), u1_(n), rhs_(n) {
+    if (n < 3) throw std::invalid_argument("n must be >= 3");
+    if (!(length > 0.0)) throw std::invalid_argument("L must be positive");
+    if (!(cfl > 0.0 && cfl <= 1.0)) throw std::invalid_argument("cfl must be in (0, 1]");
+  }
 
   int state_size() const override { return n_; }
 
@@ -30,7 +36,13 @@ class InviscidBurgers : public Solver {
     double time = 0.0;
     while (t - time > 1e-14 * std::max(1.0, t)) {
       double umax = 0.0;
-      for (int i = 0; i < n_; ++i) umax = std::max(umax, std::abs(u[i]));
+      for (int i = 0; i < n_; ++i) {
+        if (!std::isfinite(u[i])) {  // never loop forever on bad input
+          std::fill(u, u + n_, std::numeric_limits<double>::quiet_NaN());
+          return;
+        }
+        umax = std::max(umax, std::abs(u[i]));
+      }
       double dt = cfl_ * dx_ / std::max(umax, 1e-12);
       if (time + dt > t) dt = t - time;
       if (scheme_ == FvScheme::Godunov) {
