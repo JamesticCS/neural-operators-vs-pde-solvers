@@ -1,6 +1,8 @@
-import pdesolvers
+import numpy as np
+import pytest
 
 import pdebench
+import pdesolvers
 
 
 def test_module_imports():
@@ -9,3 +11,61 @@ def test_module_imports():
 
 def test_openmp_flag_is_bool():
     assert isinstance(pdesolvers.has_openmp(), bool)
+
+
+def test_heat_matches_numpy_spectral():
+    n, L, nu, T = 64, 2 * np.pi, 0.05, 0.8
+    x = np.arange(n) * L / n
+    u0 = np.exp(np.sin(x)) + 0.3 * np.cos(5 * x)
+    k = 2 * np.pi * np.fft.rfftfreq(n, d=L / n)
+    ref = np.fft.irfft(np.fft.rfft(u0) * np.exp(-nu * k**2 * T), n)
+    out = pdesolvers.Heat(n, L, nu).evolve(u0, T)
+    np.testing.assert_allclose(out, ref, atol=1e-13)
+
+
+def test_evolve_does_not_modify_input():
+    u0 = np.sin(np.linspace(0, 2 * np.pi, 32, endpoint=False))
+    before = u0.copy()
+    pdesolvers.Advection(32, 2 * np.pi, 1.0).evolve(u0, 0.5)
+    np.testing.assert_array_equal(u0, before)
+
+
+def test_trajectories_agree_with_sequential_evolve():
+    n = 128
+    rng = np.random.default_rng(0)
+    U0 = 0.5 * rng.standard_normal((6, n))
+    U0 = np.fft.irfft(np.fft.rfft(U0)[:, :9], n)  # smooth it
+    solver = pdesolvers.ViscousBurgers(n, 2 * np.pi, 0.05, 1e-2)
+    times = [0.0, 0.25, 1.0]
+    traj = solver.trajectories(U0, times)
+    assert traj.shape == (6, 3, n)
+    np.testing.assert_array_equal(traj[:, 0], U0)
+    for b in range(6):
+        u = solver.evolve(U0[b], 0.25)
+        np.testing.assert_allclose(traj[b, 1], u, atol=1e-12)
+        u = solver.evolve(u, 0.75)
+        np.testing.assert_allclose(traj[b, 2], u, atol=1e-12)
+
+
+def test_trajectories_independent_of_thread_count():
+    n = 256
+    x = (np.arange(n) + 0.5) / n
+    U0 = np.stack([np.where((x > a) & (x < a + 0.3), 1.0, 0.0) for a in np.linspace(0.1, 0.6, 8)])
+    s = pdesolvers.InviscidBurgers(n, 1.0, "muscl", 0.45)
+    one = s.trajectories(U0, [0.3], nthreads=1)
+    many = s.trajectories(U0, [0.3], nthreads=4)
+    np.testing.assert_array_equal(one, many)
+
+
+def test_wave_state_is_two_fields():
+    assert pdesolvers.Wave(32, 1.0, 1.0).state_size == 64
+
+
+def test_bad_shapes_raise():
+    s = pdesolvers.KdV(64, 40.0, 1e-3)
+    with pytest.raises(ValueError):
+        s.evolve(np.zeros(10), 1.0)
+    with pytest.raises(ValueError):
+        s.trajectories(np.zeros((2, 64)), [1.0, 0.5])
+    with pytest.raises(ValueError):
+        pdesolvers.InviscidBurgers(64, 1.0, "weno")
