@@ -1,4 +1,4 @@
-# build
+﻿# build
 build/
 _skbuild/
 *.pyd
@@ -11,9 +11,9 @@ __pycache__/
 .venv/
 
 # generated data and checkpoints (regenerate with make data / make train)
-data/
-checkpoints/
-runs/
+/data/
+/checkpoints/
+/runs/
 
 # editors / OS
 .vscode/
