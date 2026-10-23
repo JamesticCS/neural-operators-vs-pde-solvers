@@ -1,0 +1,14 @@
+# Datasets for every experiment. Regenerate with: make data
+seed: 0
+out: data
+pdes:
+  - advection
+  - heat
+  - wave
+  - burgers_viscous
+  - burgers_inviscid
+  - kdv
+samples:
+  train: 10000
+  val: 1000
+  test: 1000
