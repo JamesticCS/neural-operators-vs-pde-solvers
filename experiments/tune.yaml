@@ -1,0 +1,24 @@
+# Equal tuning budget for every model: 3 learning rates x 2 PDEs, 60 epochs, picked on val.
+# Result (chosen lr per model) is written to experiments/results/tune.json by
+#   python experiments/tune_select.py
+checkpoints: checkpoints/tune
+defaults: {epochs: 60, batch_size: 64}
+jobs:
+  - {pde: heat, model: fno, lr: 3.0e-4, tag: lr3e-4}
+  - {pde: heat, model: fno, lr: 1.0e-3, tag: lr1e-3}
+  - {pde: heat, model: fno, lr: 3.0e-3, tag: lr3e-3}
+  - {pde: heat, model: deeponet, lr: 3.0e-4, tag: lr3e-4}
+  - {pde: heat, model: deeponet, lr: 1.0e-3, tag: lr1e-3}
+  - {pde: heat, model: deeponet, lr: 3.0e-3, tag: lr3e-3}
+  - {pde: heat, model: unet, lr: 3.0e-4, tag: lr3e-4}
+  - {pde: heat, model: unet, lr: 1.0e-3, tag: lr1e-3}
+  - {pde: heat, model: unet, lr: 3.0e-3, tag: lr3e-3}
+  - {pde: burgers_viscous, model: fno, lr: 3.0e-4, tag: lr3e-4}
+  - {pde: burgers_viscous, model: fno, lr: 1.0e-3, tag: lr1e-3}
+  - {pde: burgers_viscous, model: fno, lr: 3.0e-3, tag: lr3e-3}
+  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-4, tag: lr3e-4}
+  - {pde: burgers_viscous, model: deeponet, lr: 1.0e-3, tag: lr1e-3}
+  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-3, tag: lr3e-3}
+  - {pde: burgers_viscous, model: unet, lr: 3.0e-4, tag: lr3e-4}
+  - {pde: burgers_viscous, model: unet, lr: 1.0e-3, tag: lr1e-3}
+  - {pde: burgers_viscous, model: unet, lr: 3.0e-3, tag: lr3e-3}
