@@ -67,7 +67,7 @@ def predict(model: nn.Module, u0: np.ndarray, device, batch: int = 256) -> np.nd
 
 def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, epochs: int = 200,
           batch_size: int = 32, lr: float = 1e-3, weight_decay: float = 1e-4, model_kwargs: dict | None = None,
-          data_root: str = "data", out: str | None = None, device: str | None = None, log_every: int = 20,
+          data_root: str = "data", out: str | None = None, device: str | None = None, log_every: int = 5,
           verbose: bool = True) -> dict:
     device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     torch.manual_seed(seed)
@@ -103,7 +103,8 @@ def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, 
             best = val
             best_state = {k: v.detach().clone() for k, v in net.state_dict().items()}
         if verbose and (ep % log_every == 0 or ep == epochs - 1):
-            print(f"[{pde}/{model_name}/s{seed}] epoch {ep:4d} train {tot / len(x):.3e} val {val:.3e}", flush=True)
+            print(f"[{pde}/{model_name}/s{seed}] epoch {ep:4d} train {tot / len(x):.3e} val {val:.3e} "
+                  f"elapsed {time.perf_counter() - t0:.0f}s", flush=True)
     train_seconds = time.perf_counter() - t0
     net.load_state_dict(best_state)
 
