@@ -13,7 +13,7 @@ A job is done when its checkpoint .json exists, so an interrupted queue resumes.
 from __future__ import annotations
 
 import argparse
-import itertools
+import os
 import subprocess
 import sys
 import time
@@ -34,6 +34,13 @@ def expand(cfg: dict) -> list[dict]:
     return out
 
 
+def _low_priority() -> dict:
+    """Run training below normal priority so the machine stays usable."""
+    if sys.platform == "win32":
+        return {"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS}
+    return {"preexec_fn": lambda: os.nice(10)}
+
+
 def command(j: dict) -> list[str]:
     cmd = [sys.executable, "-m", "pdebench.train", "--pde", j["pde"], "--model", j["model"],
            "--seed", str(j["seed"]), "--out", j["out"]]
@@ -46,7 +53,8 @@ def command(j: dict) -> list[str]:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("config")
-    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=1,
+                    help="parallel training processes (each costs ~2-3 GB of RAM for the CUDA runtime)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     jobs = [j for j in expand(yaml.safe_load(Path(args.config).read_text()))
@@ -66,7 +74,7 @@ def main(argv=None):
                 break
             log = Path(j["out"]).with_suffix(".log")
             log.parent.mkdir(parents=True, exist_ok=True)
-            p = subprocess.Popen(command(j), stdout=log.open("w"), stderr=subprocess.STDOUT)
+            p = subprocess.Popen(command(j), stdout=log.open("w"), stderr=subprocess.STDOUT, **_low_priority())
             running.append((p, j, time.time()))
         if not running:
             break

@@ -1,6 +1,6 @@
 # Regenerate everything:  make build && make data && make train && make figures
 PYTHON ?= python
-WORKERS ?= 3
+WORKERS ?= 1
 
 .PHONY: build test test-cpp test-py data tune train figures clean
 
