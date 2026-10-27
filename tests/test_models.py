@@ -81,6 +81,16 @@ def test_smoke_overfits_a_tiny_dataset(name):
     assert loss.item() < 0.05, f"{name} did not overfit: {loss.item():.3f}"
 
 
+def test_circular_conv_matches_builtin_circular_padding():
+    from pdebench.models.unet import CircularConv1d
+
+    ref = torch.nn.Conv1d(5, 7, 3, padding=1, padding_mode="circular")
+    ours = CircularConv1d(5, 7)
+    ours.load_state_dict(ref.state_dict())
+    x = torch.randn(3, 5, 33)
+    np.testing.assert_allclose(ours(x).detach().numpy(), ref(x).detach().numpy(), atol=1e-6)
+
+
 def test_surrogate_normalisation_round_trip():
     model = torch.nn.Identity()
     s = Surrogate(model, [2.0], [3.0], [2.0], [3.0])

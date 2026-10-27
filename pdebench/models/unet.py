@@ -12,10 +12,28 @@ from torch import nn
 from .resample import fourier_resample
 
 
+class CircularConv1d(nn.Conv1d):
+    """Kernel-3 convolution with periodic boundary conditions.
+
+    Same result as nn.Conv1d(..., padding=1, padding_mode="circular"), but that
+    built-in path makes cuDNN pick an algorithm with a ~2 GB workspace for this tiny
+    layer (measured on an RTX 3050 Ti: 2071 MiB vs 7 MiB), which overflows a 4 GB
+    card. Wrapping one cell on each side, running the cheap zero-padded convolution
+    and cropping gives identical outputs at 86 MiB for the whole U-Net.
+    """
+
+    def __init__(self, cin: int, cout: int):
+        super().__init__(cin, cout, 3, padding=1)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = torch.cat([x[..., -1:], x, x[..., :1]], dim=-1)
+        return super().forward(x)[..., 1:-1]
+
+
 def block(cin: int, cout: int) -> nn.Sequential:
     return nn.Sequential(
-        nn.Conv1d(cin, cout, 3, padding=1, padding_mode="circular"), nn.GroupNorm(8, cout), nn.GELU(),
-        nn.Conv1d(cout, cout, 3, padding=1, padding_mode="circular"), nn.GroupNorm(8, cout), nn.GELU(),
+        CircularConv1d(cin, cout), nn.GroupNorm(8, cout), nn.GELU(),
+        CircularConv1d(cout, cout), nn.GroupNorm(8, cout), nn.GELU(),
     )
 
 
