@@ -13,6 +13,7 @@ A job is done when its checkpoint .json exists, so an interrupted queue resumes.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -32,6 +33,34 @@ def expand(cfg: dict) -> list[dict]:
             j["out"] = f"{cfg.get('checkpoints', 'checkpoints')}/{j['pde']}/{j['model']}{tag}_s{seed}.pt"
             out.append(j)
     return out
+
+
+MANIFESTS = Path("runs/queues")
+
+
+def write_manifest(config: str, jobs: list[dict]) -> Path:
+    """Job list as plain JSON, so scripts/progress.py can run with a bare Python."""
+    MANIFESTS.mkdir(parents=True, exist_ok=True)
+    path = MANIFESTS / f"{Path(config).stem}.jobs.json"
+    path.write_text(json.dumps(jobs, indent=1))
+    return path
+
+
+def free_ram_gb() -> float:
+    """Physical memory currently available, in GB."""
+    if sys.platform == "win32":
+        import ctypes
+
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + [
+                (n, ctypes.c_ulonglong) for n in ("total", "avail", "total_page", "avail_page",
+                                                  "total_virtual", "avail_virtual", "avail_ext")]
+
+        m = MEMORYSTATUSEX()
+        m.dwLength = ctypes.sizeof(m)
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+        return m.avail / 2**30
+    return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**30
 
 
 def _low_priority() -> dict:
@@ -54,11 +83,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("config")
     ap.add_argument("--workers", type=int, default=1,
-                    help="parallel training processes (each costs ~2-3 GB of RAM for the CUDA runtime)")
+                    help="parallel training processes (each needs ~1.1 GB of RAM)")
+    ap.add_argument("--min-free-gb", type=float, default=5.0,
+                    help="start an extra parallel job only while at least this much RAM is free")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
-    jobs = [j for j in expand(yaml.safe_load(Path(args.config).read_text()))
-            if not Path(j["out"]).with_suffix(".json").exists()]
+    all_jobs = expand(yaml.safe_load(Path(args.config).read_text()))
+    write_manifest(args.config, all_jobs)
+    jobs = [j for j in all_jobs if not Path(j["out"]).with_suffix(".json").exists()]
     print(f"{len(jobs)} jobs to run", flush=True)
     if args.dry_run:
         for j in jobs:
@@ -67,11 +99,17 @@ def main(argv=None):
     running: list[tuple[subprocess.Popen, dict, float]] = []
     pending = iter(jobs)
     failed = 0
+    last_start = 0.0
     while True:
         while len(running) < args.workers:
+            # A second job waits until the first has finished starting up (its memory
+            # is then counted) and only starts if enough RAM stays free for other apps.
+            if running and (time.time() - last_start < 60 or free_ram_gb() < args.min_free_gb):
+                break
             j = next(pending, None)
             if j is None:
                 break
+            last_start = time.time()
             log = Path(j["out"]).with_suffix(".log")
             log.parent.mkdir(parents=True, exist_ok=True)
             p = subprocess.Popen(command(j), stdout=log.open("w"), stderr=subprocess.STDOUT, **_low_priority())

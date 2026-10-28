@@ -1,11 +1,15 @@
 """Live view of training queues (refreshes every 15 s; Ctrl-C to quit).
 
     python scripts/progress.py experiments/tune.yaml [experiments/train_core.yaml ...] [--once]
+
+Standard library only, so any Python 3.9+ can run it (it reads the job list the
+queue writes to runs/queues/<name>.jobs.json). psutil, if installed, adds CPU load.
 """
 
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import os
 import re
@@ -14,10 +18,38 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pdebench.queue import expand  # noqa: E402
+def load_jobs(config: str) -> list[dict]:
+    manifest = Path("runs/queues") / f"{Path(config).stem}.jobs.json"
+    if manifest.exists():
+        return json.loads(manifest.read_text())
+    try:  # no manifest yet: expand the YAML directly (needs pyyaml)
+        import yaml
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from pdebench.queue import expand
+
+        return expand(yaml.safe_load(Path(config).read_text()))
+    except ImportError:
+        return []
+
+
+def ram_gb() -> tuple[float, float] | None:
+    if os.name != "nt":
+        return None
+
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+    m = MEMORYSTATUSEX()
+    m.dwLength = ctypes.sizeof(m)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+    return (m.ullTotalPhys - m.ullAvailPhys) / 2**30, m.ullTotalPhys / 2**30
+
 
 EPOCH = re.compile(r"epoch\s+(\d+) train ([\d.e+-]+) val ([\d.e+-]+)(?: elapsed (\d+)s)?")
 
@@ -30,11 +62,13 @@ def fmt(seconds: float) -> str:
 
 def system_line() -> str:
     parts = []
+    ram = ram_gb()
+    if ram:
+        parts.append(f"RAM {ram[0]:.1f}/{ram[1]:.1f} GB")
     try:
         import psutil
 
-        vm = psutil.virtual_memory()
-        parts.append(f"RAM {vm.used / 2**30:.1f}/{vm.total / 2**30:.1f} GB   CPU {psutil.cpu_percent(interval=0.5):.0f}%")
+        parts.append(f"CPU {psutil.cpu_percent(interval=0.5):.0f}%")
     except ImportError:
         pass
     try:
@@ -56,7 +90,7 @@ def label(j: dict) -> str:
 def render(configs: list[str]) -> str:
     jobs = []
     for c in configs:
-        jobs += expand(yaml.safe_load(Path(c).read_text()))
+        jobs += load_jobs(c)
     done, running, pending = [], [], []
     now = time.time()
     for j in jobs:
@@ -81,7 +115,7 @@ def render(configs: list[str]) -> str:
         return sum(v) / len(v) if v else default_rate
 
     lines = [f"Training progress   ({', '.join(Path(c).name for c in configs)})      {time.strftime('%H:%M:%S')}", ""]
-    remaining = sum(rate(j["model"]) * j.get("epochs", 100) for j in pending)
+    remaining = 0.0
     run_lines = []
     for j in running:
         log = Path(j["out"]).with_suffix(".log")
@@ -92,6 +126,7 @@ def render(configs: list[str]) -> str:
             ep = int(ep) + 1
             if el:  # elapsed training time printed by train.py
                 left = float(el) / ep * (total - ep)
+                per_epoch.setdefault(j["model"], []).append(float(el) / ep)
             else:  # older logs: fall back to the model's typical speed
                 left = rate(j["model"]) * (total - ep)
             bar = "#" * int(30 * ep / total) + "-" * (30 - int(30 * ep / total))
@@ -101,6 +136,8 @@ def render(configs: list[str]) -> str:
             left = rate(j["model"]) * total
             run_lines.append(f"  now: {label(j):34s} starting up")
         remaining += left
+    remaining += sum(rate(j["model"]) * j.get("epochs", 100) for j in pending)
+    remaining /= max(len(running), 1)  # jobs running side by side share the remaining work
     n = len(jobs)
     frac = len(done) / n if n else 1.0
     bar = "#" * int(40 * frac) + "-" * (40 - int(40 * frac))
