@@ -20,8 +20,10 @@ result = {}
 for model, by_lr in sorted(scores.items()):
     table = {lr: float(np.exp(np.mean(np.log(v)))) for lr, v in by_lr.items()}
     best = min(table, key=table.get)
-    result[model] = {"lr": best, "geomean_val": table}
-    print(f"{model:9s} " + "  ".join(f"lr={lr:.0e}: {s:.3e}" for lr, s in sorted(table.items())) + f"   -> {best:.0e}")
+    edge = best in (min(table), max(table))
+    result[model] = {"lr": best, "geomean_val": table, "on_grid_edge": edge}
+    print(f"{model:9s} " + "  ".join(f"lr={lr:.0e}: {s:.3e}" for lr, s in sorted(table.items())) + f"   -> {best:.0e}"
+          + ("   (edge of grid: extend it)" if edge else ""))
 
 out = Path("experiments/results/tune.json")
 out.parent.mkdir(parents=True, exist_ok=True)

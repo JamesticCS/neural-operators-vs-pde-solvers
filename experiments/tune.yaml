@@ -22,3 +22,16 @@ jobs:
   - {pde: burgers_viscous, model: unet, lr: 3.0e-4, tag: lr3e-4}
   - {pde: burgers_viscous, model: unet, lr: 1.0e-3, tag: lr1e-3}
   - {pde: burgers_viscous, model: unet, lr: 3.0e-3, tag: lr3e-3}
+  # Every model's best lr in the first grid sat on an edge of it (FNO at the low end,
+  # DeepONet and U-Net at the high end), so each grid is extended by one step in that
+  # direction: still the same budget, 4 learning rates per model.
+  - {pde: heat, model: fno, lr: 1.0e-4, tag: lr1e-4}
+  - {pde: burgers_viscous, model: fno, lr: 1.0e-4, tag: lr1e-4}
+  - {pde: heat, model: deeponet, lr: 1.0e-2, tag: lr1e-2}
+  - {pde: burgers_viscous, model: deeponet, lr: 1.0e-2, tag: lr1e-2}
+  - {pde: heat, model: unet, lr: 1.0e-2, tag: lr1e-2}
+  - {pde: burgers_viscous, model: unet, lr: 1.0e-2, tag: lr1e-2}
+  # U-Net was still best at the top edge (flat: 1.46e-3 -> 1.41e-3 -> 1.36e-3), one more step.
+  # Rule used throughout: extend a grid until its best lr is not on an edge.
+  - {pde: heat, model: unet, lr: 3.0e-2, tag: lr3e-2}
+  - {pde: burgers_viscous, model: unet, lr: 3.0e-2, tag: lr3e-2}
