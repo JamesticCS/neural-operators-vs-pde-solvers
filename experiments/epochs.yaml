@@ -1,0 +1,16 @@
+# Does 100 epochs do as well as 200? Decided by experiments/epochs_select.py (rule in
+# its docstring, fixed before any of these runs). Learning rates from
+# experiments/results/tune.json. The 200-epoch runs write to the main checkpoint paths.
+#
+# Planned: burgers_viscous, burgers_inviscid and kdv, all three models, 2 seeds each.
+# Stopped early: the rule fails as soon as one PDE/model misses the 5% tolerance, and
+# FNO on burgers_viscous did (100 epochs: 9.8e-4 vs 200: 6.9e-4). The remaining
+# 100-epoch runs could no longer change the outcome, so they were not run; the
+# 200-epoch runs on the other PDEs are part of experiments/train_core.yaml.
+checkpoints: checkpoints
+defaults: {batch_size: 64}
+jobs:
+  - {pde: burgers_viscous, model: fno, lr: 3.0e-04, epochs: 200, seeds: [0, 1]}
+  - {pde: burgers_viscous, model: fno, lr: 3.0e-04, epochs: 100, seeds: [0, 1], tag: e100}
+  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-03, epochs: 200, seeds: [0, 1]}
+  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-03, epochs: 100, seeds: [0, 1], tag: e100}
