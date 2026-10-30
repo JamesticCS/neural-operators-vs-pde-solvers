@@ -76,6 +76,8 @@ def command(j: dict) -> list[str]:
     for key, flag in (("epochs", "--epochs"), ("batch_size", "--batch-size"), ("lr", "--lr"), ("n_train", "--n-train")):
         if key in j:
             cmd += [flag, str(j[key])]
+    if j.get("model_kwargs"):
+        cmd += ["--model-kwargs", json.dumps(j["model_kwargs"])]
     return cmd
 
 

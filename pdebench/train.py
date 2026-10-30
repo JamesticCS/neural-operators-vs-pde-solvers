@@ -146,9 +146,11 @@ def main(argv=None):
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--data", default="data")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--model-kwargs", default=None, help='JSON, e.g. {"modes": 32}')
     a = ap.parse_args(argv)
     out = a.out or f"checkpoints/{a.pde}/{a.model}_s{a.seed}.pt"
-    info = train(a.pde, a.model, a.seed, a.n_train, a.epochs, a.batch_size, a.lr, data_root=a.data, out=out)
+    info = train(a.pde, a.model, a.seed, a.n_train, a.epochs, a.batch_size, a.lr, data_root=a.data, out=out,
+                 model_kwargs=json.loads(a.model_kwargs) if a.model_kwargs else None)
     print(f"best val rel L2 {info['best_val']:.3e}  ({info['parameters']} params, {info['train_seconds']:.0f}s)")
 
 

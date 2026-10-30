@@ -1,0 +1,8 @@
+# FNO Fourier-mode ablation (main results keep the pre-declared 16 modes).
+# First: does keeping every mode of the 128-point grid (64) remove FNO's error on
+# advection and wave, as the truncation explanation predicts?
+checkpoints: checkpoints
+defaults: {epochs: 200, batch_size: 64, lr: 3.0e-4}
+jobs:
+  - {pde: advection, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0]}
+  - {pde: wave, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0]}
