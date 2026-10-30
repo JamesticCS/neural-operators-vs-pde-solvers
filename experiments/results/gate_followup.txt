@@ -1,0 +1,5 @@
+wave              fno {'modes': 64} lr 0.0003 steps 2000 seed 0: train 1.38e-03
+burgers_inviscid  fno {'modes': 64} lr 0.0003 steps 2000 seed 0: train 6.22e-03
+advection         unet  lr 0.01 steps 2000 seed 1: train 2.61e-02
+advection         unet  lr 0.01 steps 6000 seed 0: train 1.62e-03
+advection         unet  lr 0.001 steps 2000 seed 0: train 1.87e-03

@@ -1,0 +1,114 @@
+{
+  "threshold": 0.01,
+  "all_pass": false,
+  "rows": [
+    {
+      "pde": "burgers_viscous",
+      "model": "fno",
+      "train_rel_l2": 0.0016886714147403836,
+      "pass": true
+    },
+    {
+      "pde": "burgers_viscous",
+      "model": "deeponet",
+      "train_rel_l2": 0.001107216696254909,
+      "pass": true
+    },
+    {
+      "pde": "burgers_viscous",
+      "model": "unet",
+      "train_rel_l2": 0.0012441185535863042,
+      "pass": true
+    },
+    {
+      "pde": "burgers_inviscid",
+      "model": "fno",
+      "train_rel_l2": 0.010448908433318138,
+      "pass": false
+    },
+    {
+      "pde": "burgers_inviscid",
+      "model": "deeponet",
+      "train_rel_l2": 0.0007792649557814002,
+      "pass": true
+    },
+    {
+      "pde": "burgers_inviscid",
+      "model": "unet",
+      "train_rel_l2": 8.026901923585683e-05,
+      "pass": true
+    },
+    {
+      "pde": "kdv",
+      "model": "fno",
+      "train_rel_l2": 0.00280217407271266,
+      "pass": true
+    },
+    {
+      "pde": "kdv",
+      "model": "deeponet",
+      "train_rel_l2": 0.0004843581991735846,
+      "pass": true
+    },
+    {
+      "pde": "kdv",
+      "model": "unet",
+      "train_rel_l2": 0.0007598220836371183,
+      "pass": true
+    },
+    {
+      "pde": "heat",
+      "model": "fno",
+      "train_rel_l2": 0.0012410462368279696,
+      "pass": true
+    },
+    {
+      "pde": "heat",
+      "model": "deeponet",
+      "train_rel_l2": 0.0005694518331438303,
+      "pass": true
+    },
+    {
+      "pde": "heat",
+      "model": "unet",
+      "train_rel_l2": 0.001125739305280149,
+      "pass": true
+    },
+    {
+      "pde": "advection",
+      "model": "fno",
+      "train_rel_l2": 0.007646328769624233,
+      "pass": true
+    },
+    {
+      "pde": "advection",
+      "model": "deeponet",
+      "train_rel_l2": 0.005123608745634556,
+      "pass": true
+    },
+    {
+      "pde": "advection",
+      "model": "unet",
+      "train_rel_l2": 0.033159345388412476,
+      "pass": false
+    },
+    {
+      "pde": "wave",
+      "model": "fno",
+      "train_rel_l2": 0.016131341457366943,
+      "pass": false
+    },
+    {
+      "pde": "wave",
+      "model": "deeponet",
+      "train_rel_l2": 0.00028227356960996985,
+      "pass": true
+    },
+    {
+      "pde": "wave",
+      "model": "unet",
+      "train_rel_l2": 0.0017324457876384258,
+      "pass": true
+    }
+  ]
+}
