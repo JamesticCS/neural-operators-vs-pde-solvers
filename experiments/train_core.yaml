@@ -1,24 +1,24 @@
 # Core comparison: 6 PDEs x 3 models, 200 epochs (experiments/results/epochs.json),
-# learning rates from experiments/results/tune.json, FNO 5 seeds, others 3.
+# learning rates from experiments/results/tune.json, 5 seeds each (DeepONet/U-Net seeds 3-4 added 2026-10-30).
 #   python -m pdebench.queue experiments/train_core.yaml --workers 2
 checkpoints: checkpoints
 defaults: {epochs: 200, batch_size: 64}
 jobs:
   - {pde: burgers_viscous, model: fno, lr: 3.0e-04, seeds: [0, 1, 2, 3, 4]}
-  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2]}
-  - {pde: burgers_viscous, model: unet, lr: 1.0e-02, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2, 3, 4]}
+  - {pde: burgers_viscous, model: unet, lr: 1.0e-02, seeds: [0, 1, 2, 3, 4]}
   - {pde: burgers_inviscid, model: fno, lr: 3.0e-04, seeds: [0, 1, 2, 3, 4]}
-  - {pde: burgers_inviscid, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2]}
-  - {pde: burgers_inviscid, model: unet, lr: 1.0e-02, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2, 3, 4]}
+  - {pde: burgers_inviscid, model: unet, lr: 1.0e-02, seeds: [0, 1, 2, 3, 4]}
   - {pde: kdv, model: fno, lr: 3.0e-04, seeds: [0, 1, 2, 3, 4]}
-  - {pde: kdv, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2]}
-  - {pde: kdv, model: unet, lr: 1.0e-02, seeds: [0, 1, 2]}
+  - {pde: kdv, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2, 3, 4]}
+  - {pde: kdv, model: unet, lr: 1.0e-02, seeds: [0, 1, 2, 3, 4]}
   - {pde: heat, model: fno, lr: 3.0e-04, seeds: [0, 1, 2, 3, 4]}
-  - {pde: heat, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2]}
-  - {pde: heat, model: unet, lr: 1.0e-02, seeds: [0, 1, 2]}
+  - {pde: heat, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2, 3, 4]}
+  - {pde: heat, model: unet, lr: 1.0e-02, seeds: [0, 1, 2, 3, 4]}
   - {pde: advection, model: fno, lr: 3.0e-04, seeds: [0, 1, 2, 3, 4]}
-  - {pde: advection, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2]}
-  - {pde: advection, model: unet, lr: 1.0e-02, seeds: [0, 1, 2]}
+  - {pde: advection, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2, 3, 4]}
+  - {pde: advection, model: unet, lr: 1.0e-02, seeds: [0, 1, 2, 3, 4]}
   - {pde: wave, model: fno, lr: 3.0e-04, seeds: [0, 1, 2, 3, 4]}
-  - {pde: wave, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2]}
-  - {pde: wave, model: unet, lr: 1.0e-02, seeds: [0, 1, 2]}
+  - {pde: wave, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2, 3, 4]}
+  - {pde: wave, model: unet, lr: 1.0e-02, seeds: [0, 1, 2, 3, 4]}

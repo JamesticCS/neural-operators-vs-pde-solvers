@@ -1,0 +1,11 @@
+# Loss sensitivity on wave (post hoc, prompted by results; see experiments/GATES.md).
+# The core loss is relative L2 over both channels [u, u_t] flattened, which weights u_t
+# (about 6x larger) far more than u and is not invariant to rescaling time. Here every
+# model is retrained with each channel's relative L2 weighted equally. Same lr, epochs,
+# seeds 0-2; validation and reported errors stay the flat metric, plus per channel.
+checkpoints: checkpoints
+defaults: {epochs: 200, batch_size: 64, loss: per_channel}
+jobs:
+  - {pde: wave, model: fno, lr: 3.0e-4, tag: pcl, seeds: [0, 1, 2]}
+  - {pde: wave, model: deeponet, lr: 3.0e-3, tag: pcl, seeds: [0, 1, 2]}
+  - {pde: wave, model: unet, lr: 1.0e-2, tag: pcl, seeds: [0, 1, 2]}

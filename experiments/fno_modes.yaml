@@ -1,8 +1,20 @@
-# FNO Fourier-mode ablation (main results keep the pre-declared 16 modes).
-# First: does keeping every mode of the 128-point grid (64) remove FNO's error on
-# advection and wave, as the truncation explanation predicts?
+# FNO Fourier-mode ablation. Post hoc: prompted by FNO-16's errors on advection and wave
+# (experiments/GATES.md). Design fixed before these runs: modes {16, 32, 64} on all six
+# core PDEs, seeds 0-2, same lr and training protocol as the core runs, every cell
+# reported. The 16-mode runs are the core runs (checkpoints/<pde>/fno_s*.pt). The main
+# table keeps 16 modes; this is reported separately.
 checkpoints: checkpoints
 defaults: {epochs: 200, batch_size: 64, lr: 3.0e-4}
 jobs:
-  - {pde: advection, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0]}
-  - {pde: wave, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0]}
+  - {pde: burgers_viscous, model: fno, model_kwargs: {modes: 32}, tag: m32, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: fno, model_kwargs: {modes: 32}, tag: m32, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0, 1, 2]}
+  - {pde: kdv, model: fno, model_kwargs: {modes: 32}, tag: m32, seeds: [0, 1, 2]}
+  - {pde: kdv, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0, 1, 2]}
+  - {pde: heat, model: fno, model_kwargs: {modes: 32}, tag: m32, seeds: [0, 1, 2]}
+  - {pde: heat, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0, 1, 2]}
+  - {pde: advection, model: fno, model_kwargs: {modes: 32}, tag: m32, seeds: [0, 1, 2]}
+  - {pde: advection, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0, 1, 2]}
+  - {pde: wave, model: fno, model_kwargs: {modes: 32}, tag: m32, seeds: [0, 1, 2]}
+  - {pde: wave, model: fno, model_kwargs: {modes: 64}, tag: m64, seeds: [0, 1, 2]}
