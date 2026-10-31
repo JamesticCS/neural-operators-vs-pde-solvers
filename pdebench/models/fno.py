@@ -24,9 +24,9 @@ class SpectralConv1d(nn.Module):
         n = x.shape[-1]
         m = min(self.modes, n // 2 + 1)
         xh = torch.fft.rfft(x, norm="forward")  # coefficients independent of n
-        out = torch.zeros(x.shape[0], self.weight.shape[1], n // 2 + 1, dtype=xh.dtype, device=x.device)
         w = self.weight[..., :m].to(xh.dtype)  # Module.double() leaves complex params alone
-        out[..., :m] = torch.einsum("bik,iok->bok", xh[..., :m], w)
+        out = torch.einsum("bik,iok->bok", xh[..., :m], w)
+        # irfft zero-fills the modes above m; no in-place write, so the layer works under vmap
         return torch.fft.irfft(out, n=n, norm="forward")
 
 
