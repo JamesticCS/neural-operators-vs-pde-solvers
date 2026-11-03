@@ -9,10 +9,12 @@
 #include "common/solver.hpp"
 #include "common/version.hpp"
 #include "solvers/advection.hpp"
+#include "solvers/allen_cahn.hpp"
 #include "solvers/burgers_inviscid.hpp"
 #include "solvers/burgers_viscous.hpp"
 #include "solvers/heat.hpp"
 #include "solvers/kdv.hpp"
+#include "solvers/nls.hpp"
 #include "solvers/wave.hpp"
 
 namespace py = pybind11;
@@ -85,5 +87,9 @@ PYBIND11_MODULE(pdesolvers, m) {
            }),
            py::arg("n"), py::arg("L"), py::arg("scheme") = "muscl", py::arg("cfl") = 0.45);
   py::class_<pde::KdV, pde::Solver>(m, "KdV")
+      .def(py::init<int, double, double>(), py::arg("n"), py::arg("L"), py::arg("dt"));
+  py::class_<pde::AllenCahn, pde::Solver>(m, "AllenCahn")
+      .def(py::init<int, double, double, double>(), py::arg("n"), py::arg("L"), py::arg("eps"), py::arg("dt"));
+  py::class_<pde::NLS, pde::Solver>(m, "NLS", "State is [Re psi, Im psi] of length 2n")
       .def(py::init<int, double, double>(), py::arg("n"), py::arg("L"), py::arg("dt"));
 }

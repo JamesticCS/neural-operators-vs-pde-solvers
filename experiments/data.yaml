@@ -8,6 +8,9 @@ pdes:
   - burgers_viscous
   - burgers_inviscid
   - kdv
+  # next tier
+  - allen_cahn
+  - nls
 samples:
   train: 10000
   val: 1000

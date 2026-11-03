@@ -22,7 +22,7 @@ import numpy as np
 import pdebench
 import pdesolvers
 
-from .pdes import CORE, PDE, Sample
+from .pdes import PDE, SUITE, Sample
 
 SPLIT_IDS = {"train": 0, "val": 1, "test": 2}
 TRAIN_RES = 128
@@ -128,13 +128,13 @@ def generate(pde: PDE, split: str, samples: int, seed: int, out_dir: Path,
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pde", required=True, choices=sorted(CORE))
+    ap.add_argument("--pde", required=True, choices=sorted(SUITE))
     ap.add_argument("--split", required=True, choices=sorted(SPLIT_IDS))
     ap.add_argument("--samples", type=int, required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="data")
     args = ap.parse_args(argv)
-    info = generate(CORE[args.pde], args.split, args.samples, args.seed, Path(args.out))
+    info = generate(SUITE[args.pde], args.split, args.samples, args.seed, Path(args.out))
     print(f"{args.pde}/{args.split}: {args.samples} samples in {info['generation_seconds']:.1f}s, "
           f"self-convergence {info['self_convergence']:.1e}")
 

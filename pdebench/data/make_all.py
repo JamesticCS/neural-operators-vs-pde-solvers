@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 from .generate import generate
-from .pdes import CORE
+from .pdes import SUITE
 
 
 def main(argv=None):
@@ -22,7 +22,7 @@ def main(argv=None):
         if args.only and name not in args.only:
             continue
         for split, count in cfg["samples"].items():
-            info = generate(CORE[name], split, int(count), int(cfg["seed"]), out)
+            info = generate(SUITE[name], split, int(count), int(cfg["seed"]), out)
             print(f"{name:18s} {split:5s} {count:6d} samples  {info['generation_seconds']:7.1f}s  "
                   f"self-convergence {info['self_convergence']:.1e}", flush=True)
 

@@ -11,6 +11,7 @@ Burgers), and are recorded in every file.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -69,7 +70,8 @@ class PDE:
         if self.exact is not None:
             return np.stack([self.exact(s, n, t) for t in times], axis=1)
         u0 = self.initial_state(s, n).reshape(s.batch, -1)
-        traj = self.solver(n).trajectories(u0, list(times))
+        threads = int(os.environ.get("PDE_THREADS", "0"))  # 0 = all cores
+        traj = self.solver(n).trajectories(u0, list(times), threads)
         return traj.reshape(s.batch, len(times), len(self.channels), n)
 
 
@@ -136,11 +138,14 @@ def _soliton_sampler(L: float, m: int, c_range):
 
 STD = 0.5  # amplitude of every GRF (std over x), so smoothness is the only varied property
 
-CORE: dict[str, PDE] = {}
+CORE: dict[str, PDE] = {}  # tier 1
+NEXT: dict[str, PDE] = {}  # tier 2
+SUITE: dict[str, PDE] = {}  # every PDE, by name
 
 
-def _register(p: PDE) -> PDE:
-    CORE[p.name] = p
+def _register(p: PDE, tier: dict = CORE) -> PDE:
+    tier[p.name] = p
+    SUITE[p.name] = p
     return p
 
 
@@ -205,3 +210,33 @@ _register(PDE(
     solver=_kdv_solver,
     description="u_t + 6 u u_x + u_xxx = 0; ETDRK4; random 3-soliton superpositions",
 ))
+
+
+# --------------------------------------------------------------------------
+# next tier
+
+
+def _allen_cahn_solver(n: int):
+    return pdesolvers.AllenCahn(n, 1.0, 0.025, 1e-3)
+
+
+_register(PDE(
+    name="allen_cahn", L=1.0, T=2.0, channels=("u",), representation="point",
+    params={"eps": 0.025}, n_truth=1024, n_truth_test=2048,
+    sampler=_grf_sampler(1.0, STD),
+    solver=_allen_cahn_solver,
+    description="u_t = eps^2 u_xx + u - u^3; smooth data sharpen into fronts of width ~sqrt2 eps; ETDRK4",
+), NEXT)
+
+
+def _nls_solver(n: int):
+    return pdesolvers.NLS(n, 20.0, 2e-4 * 1024 / n)
+
+
+_register(PDE(
+    name="nls", L=20.0, T=2.0, channels=("re", "im"), representation="point",
+    params={"focusing": True}, n_truth=1024, n_truth_test=2048,
+    sampler=_grf_sampler(20.0, STD, channels=2),
+    solver=_nls_solver,
+    description="i psi_t + psi_xx / 2 + |psi|^2 psi = 0 (focusing), psi = re + i im; Strang split-step Fourier",
+), NEXT)
