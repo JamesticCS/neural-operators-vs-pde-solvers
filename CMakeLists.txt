@@ -24,13 +24,23 @@ FetchContent_Declare(pocketfft
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(pocketfft)
 
+# Header-only sparse linear algebra (Darcy). SOURCE_SUBDIR points at a directory with
+# no CMakeLists.txt, so only the headers are fetched and Eigen's own build is skipped.
+FetchContent_Declare(eigen
+  URL https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz
+  URL_HASH SHA256=8586084f71f9bde545ee7fa6d00288b264a2b7ac3607b974e54d13e7162c1c72
+  SOURCE_SUBDIR headers-only
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(eigen)
+
 add_library(pdecore STATIC
   cpp/common/version.cpp)
 target_include_directories(pdecore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/cpp)
-target_include_directories(pdecore SYSTEM PUBLIC ${pocketfft_SOURCE_DIR})
+target_include_directories(pdecore SYSTEM PUBLIC ${pocketfft_SOURCE_DIR} ${eigen_SOURCE_DIR})
 target_compile_definitions(pdecore PUBLIC
   PDE_VERSION="${PROJECT_VERSION}"
-  POCKETFFT_NO_MULTITHREADING)
+  POCKETFFT_NO_MULTITHREADING
+  EIGEN_DONT_PARALLELIZE)       # parallelism is over samples, not inside one solve
 
 if(MSVC)
   target_compile_options(pdecore PUBLIC /W4 /permissive- /bigobj)
