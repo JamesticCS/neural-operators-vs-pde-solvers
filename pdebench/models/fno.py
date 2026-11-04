@@ -54,3 +54,62 @@ class FNO1d(nn.Module):
             if i < len(self.spectral) - 1:
                 h = nn.functional.gelu(h)
         return self.proj(h)
+
+
+class SpectralConv2d(nn.Module):
+    """Weights on the lowest `modes` x `modes` modes: ky >= 0 from rfft2, kx of both signs."""
+
+    def __init__(self, width: int, modes: int):
+        super().__init__()
+        self.modes = modes
+        scale = 1.0 / (width * width)
+        self.w_pos = nn.Parameter(scale * torch.randn(width, width, modes, modes, dtype=torch.cfloat))
+        self.w_neg = nn.Parameter(scale * torch.randn(width, width, modes, modes, dtype=torch.cfloat))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # x: (B, W, nx, ny)
+        nx, ny = x.shape[-2:]
+        mx, my = min(self.modes, nx // 2), min(self.modes, ny // 2 + 1)
+        xh = torch.fft.rfft2(x, norm="forward")
+        out = torch.zeros(*xh.shape[:2], nx, ny // 2 + 1, dtype=xh.dtype, device=x.device)
+        mul = lambda a, w: torch.einsum("bixy,ioxy->boxy", a, w[..., :mx, :my].to(xh.dtype))
+        out[..., :mx, :my] = mul(xh[..., :mx, :my], self.w_pos)
+        out[..., nx - mx :, :my] = mul(xh[..., nx - mx :, :my], self.w_neg)
+        return torch.fft.irfft2(out, s=(nx, ny), norm="forward")
+
+
+class FNO2d(nn.Module):
+    """FNO on the unit square for non-periodic problems.
+
+    The lifted field is zero-padded by n/8 on the high side of each axis before the
+    Fourier layers and cropped afterwards (Li et al. pad for the same reason: the
+    solution is not periodic). The pad is a fixed fraction of the domain, so the
+    padded box, and with it every Fourier mode's wavelength, is the same at every
+    resolution.
+    """
+
+    def __init__(self, in_channels: int, out_channels: int, width: int = 32, modes: int = 12,
+                 layers: int = 4, pad_fraction: float = 0.125):
+        super().__init__()
+        self.pad_fraction = pad_fraction
+        self.lift = nn.Conv2d(in_channels + 2, width, 1)
+        self.spectral = nn.ModuleList(SpectralConv2d(width, modes) for _ in range(layers))
+        self.pointwise = nn.ModuleList(nn.Conv2d(width, width, 1) for _ in range(layers))
+        self.proj = nn.Sequential(nn.Conv2d(width, 128, 1), nn.GELU(), nn.Conv2d(128, out_channels, 1))
+
+    @staticmethod
+    def grid_features(nx: int, ny: int, batch: int, device) -> torch.Tensor:
+        x = (torch.arange(nx, device=device, dtype=torch.float32) + 0.5) / nx  # cell centres
+        y = (torch.arange(ny, device=device, dtype=torch.float32) + 0.5) / ny
+        g = torch.stack(torch.meshgrid(x, y, indexing="ij"))
+        return g.unsqueeze(0).expand(batch, -1, -1, -1)
+
+    def forward(self, u: torch.Tensor) -> torch.Tensor:  # u: (B, C_in, nx, ny)
+        B, _, nx, ny = u.shape
+        h = self.lift(torch.cat([u, self.grid_features(nx, ny, B, u.device)], dim=1))
+        px, py = round(nx * self.pad_fraction), round(ny * self.pad_fraction)
+        h = nn.functional.pad(h, [0, py, 0, px])
+        for i, (sc, pw) in enumerate(zip(self.spectral, self.pointwise)):
+            h = sc(h) + pw(h)
+            if i < len(self.spectral) - 1:
+                h = nn.functional.gelu(h)
+        return self.proj(h[..., :nx, :ny])

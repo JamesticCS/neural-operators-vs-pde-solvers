@@ -15,6 +15,7 @@ import torch
 from torch import nn
 
 from .resample import fourier_resample
+from .unet import resize2d
 
 
 def mlp(sizes: list[int], act=nn.GELU) -> nn.Sequential:
@@ -48,3 +49,38 @@ class DeepONet(nn.Module):
         b = self.branch(fourier_resample(u, self.sensors).reshape(B, -1)).reshape(B, self.out_channels, self.basis)
         t = self.trunk_act(self.trunk(self.trunk_features(n, u.device)))  # (n, P)
         return torch.einsum("bcp,np->bcn", b, t) / math.sqrt(self.basis) + self.bias[None, :, None]
+
+
+class DeepONet2d(nn.Module):
+    """DeepONet on the unit square: the branch reads the input on a `sensors` x `sensors`
+    grid (bilinear resampling from other grids); the trunk takes (x, y) plus non-periodic
+    Fourier features sin/cos(pi k x), sin/cos(pi k y), k = 1..trunk_freqs."""
+
+    def __init__(self, in_channels: int, out_channels: int, sensors: int = 64, width: int = 256,
+                 depth: int = 4, basis: int = 128, trunk_freqs: int = 8):
+        super().__init__()
+        self.sensors = sensors
+        self.out_channels = out_channels
+        self.basis = basis
+        self.trunk_freqs = trunk_freqs
+        self.branch = mlp([in_channels * sensors * sensors] + [width] * depth + [out_channels * basis])
+        self.trunk = mlp([2 + 4 * trunk_freqs] + [width] * depth + [basis])
+        self.trunk_act = nn.GELU()
+        self.bias = nn.Parameter(torch.zeros(out_channels))
+
+    def trunk_features(self, nx: int, ny: int, device) -> torch.Tensor:
+        x = (torch.arange(nx, device=device, dtype=torch.float32) + 0.5) / nx
+        y = (torch.arange(ny, device=device, dtype=torch.float32) + 0.5) / ny
+        X, Y = (g.reshape(-1, 1) for g in torch.meshgrid(x, y, indexing="ij"))
+        k = torch.arange(1, self.trunk_freqs + 1, device=device, dtype=torch.float32)
+        feats = [X, Y]
+        for c in (X, Y):
+            feats += [torch.sin(math.pi * c * k), torch.cos(math.pi * c * k)]
+        return torch.cat(feats, dim=1)  # (nx ny, 2 + 4F)
+
+    def forward(self, u: torch.Tensor) -> torch.Tensor:  # (B, C_in, nx, ny) -> (B, C_out, nx, ny)
+        B, _, nx, ny = u.shape
+        b = self.branch(resize2d(u, self.sensors).reshape(B, -1)).reshape(B, self.out_channels, self.basis)
+        t = self.trunk_act(self.trunk(self.trunk_features(nx, ny, u.device)))  # (nx ny, P)
+        out = torch.einsum("bcp,np->bcn", b, t) / math.sqrt(self.basis) + self.bias[None, :, None]
+        return out.reshape(B, self.out_channels, nx, ny)

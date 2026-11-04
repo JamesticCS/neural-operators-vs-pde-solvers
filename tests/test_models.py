@@ -96,3 +96,39 @@ def test_surrogate_normalisation_round_trip():
     s = Surrogate(model, [2.0], [3.0], [2.0], [3.0])
     x = torch.randn(4, 1, 16)
     np.testing.assert_allclose(s(x).numpy(), x.numpy(), atol=1e-6)
+
+
+# --- 2D (Darcy) -------------------------------------------------------------
+
+from pdebench.train import DEFAULTS_2D  # noqa: E402
+
+
+@pytest.mark.parametrize("name", ["fno", "deeponet", "unet"])
+@pytest.mark.parametrize("n", [32, 64, 128])
+def test_2d_models_run_at_any_resolution(name, n):
+    kwargs = {**DEFAULTS_2D[name]}
+    if name == "fno":
+        kwargs.update(width=8, modes=6)
+    model = build(name, 1, 1, **kwargs)
+    assert model(torch.randn(2, 1, n, n)).shape == (2, 1, n, n)
+
+
+def test_surrogate_2d_normalises_per_channel():
+    u0 = np.random.default_rng(0).normal(5.0, 2.0, size=(16, 2, 8, 8))
+    uT = np.random.default_rng(1).normal(-1.0, 0.1, size=(16, 1, 8, 8))
+    s = make_surrogate("unet", u0, uT, {"base": 8, "levels": 2, "grid": 8})
+    assert s.in_mean.shape == (1, 2, 1)
+    np.testing.assert_allclose(s.in_mean.flatten().numpy(), u0.mean(axis=(0, 2, 3)), rtol=1e-5)
+    np.testing.assert_allclose(s.out_std.flatten().numpy(), uT.std(axis=(0, 2, 3)), rtol=1e-4)
+    assert s(torch.as_tensor(u0, dtype=torch.float32)).shape == (16, 1, 8, 8)
+
+
+def test_fno2d_padding_is_a_fixed_fraction_of_the_domain():
+    # a constant field: the padded box has the same physical size at every n, so the
+    # network sees the same function and the outputs agree up to discretisation
+    model = build("fno", 1, 1, dim=2, width=8, modes=4, layers=2).double()
+    outs = []
+    for n in (32, 64, 128):
+        y = model(torch.ones(1, 1, n, n, dtype=torch.float64))
+        outs.append(y.reshape(1, 1, 32, n // 32, 32, n // 32).mean(dim=(3, 5)))
+    assert torch.allclose(outs[1], outs[2], rtol=0.05, atol=0.05 * outs[2].abs().max().item())

@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from torch import nn
 
-from .deeponet import DeepONet
-from .fno import FNO1d
-from .unet import UNet1d
+from .deeponet import DeepONet, DeepONet2d
+from .fno import FNO1d, FNO2d
+from .unet import UNet1d, UNet2d
 
 MODELS = {"fno": FNO1d, "deeponet": DeepONet, "unet": UNet1d}
+MODELS_2D = {"fno": FNO2d, "deeponet": DeepONet2d, "unet": UNet2d}
 
 
-def build(name: str, in_channels: int, out_channels: int, **kwargs) -> nn.Module:
-    return MODELS[name](in_channels, out_channels, **kwargs)
+def build(name: str, in_channels: int, out_channels: int, dim: int = 1, **kwargs) -> nn.Module:
+    registry = {1: MODELS, 2: MODELS_2D}[dim]
+    return registry[name](in_channels, out_channels, **kwargs)
 
 
 def count_parameters(model: nn.Module) -> int:

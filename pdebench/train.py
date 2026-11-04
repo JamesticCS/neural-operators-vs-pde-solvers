@@ -26,6 +26,13 @@ DEFAULTS = {
     "deeponet": {"width": 256, "depth": 4, "basis": 128},
     "unet": {"base": 32, "levels": 4},
 }
+# 2D problems (Darcy): smaller FNO as in Li et al. (width 32, 12 modes); "dim" selects the 2D classes
+DEFAULTS_2D = {
+    "fno": {"width": 32, "modes": 12, "layers": 4, "dim": 2},
+    "deeponet": {"width": 256, "depth": 4, "basis": 128, "dim": 2},
+    "unet": {"base": 32, "levels": 4, "dim": 2},
+}
+TRAIN_RES = {"darcy": 64}  # training grid per PDE (default 128)
 
 
 class Surrogate(nn.Module):
@@ -38,8 +45,10 @@ class Surrogate(nn.Module):
             self.register_buffer(name, torch.as_tensor(v, dtype=torch.float32).reshape(1, -1, 1))
 
     def forward(self, u0: torch.Tensor) -> torch.Tensor:
-        z = self.model((u0 - self.in_mean) / self.in_std)
-        return z * self.out_std + self.out_mean
+        # buffers are stored as (1, C, 1); add one trailing axis per extra spatial dimension
+        view = lambda b: b.reshape(1, -1, *([1] * (u0.dim() - 2)))
+        z = self.model((u0 - view(self.in_mean)) / view(self.in_std))
+        return z * view(self.out_std) + view(self.out_mean)
 
 
 def rel_l2(pred: torch.Tensor, true: torch.Tensor) -> torch.Tensor:
@@ -56,10 +65,15 @@ def rel_l2_per_channel(pred: torch.Tensor, true: torch.Tensor) -> torch.Tensor:
 LOSSES = {"flat": rel_l2, "per_channel": rel_l2_per_channel}
 
 
+def defaults(model_name: str, spatial_dims: int) -> dict:
+    return dict((DEFAULTS_2D if spatial_dims == 2 else DEFAULTS)[model_name])
+
+
 def make_surrogate(model_name: str, u0: np.ndarray, uT: np.ndarray, model_kwargs: dict | None = None) -> Surrogate:
-    kwargs = {**DEFAULTS[model_name], **(model_kwargs or {})}
+    kwargs = {**defaults(model_name, u0.ndim - 2), **(model_kwargs or {})}
     model = build(model_name, u0.shape[1], uT.shape[1], **kwargs)
-    stats = lambda a: (a.mean(axis=(0, 2)), a.std(axis=(0, 2)) + 1e-8)
+    axes = (0,) + tuple(range(2, u0.ndim))  # all but the channel axis
+    stats = lambda a: (a.mean(axis=axes), a.std(axis=axes) + 1e-8)
     return Surrogate(model, *stats(u0), *stats(uT))
 
 
@@ -82,7 +96,8 @@ def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, 
     device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     torch.manual_seed(seed)
     np.random.seed(seed)
-    tr, va = load(pde, "train", 128, data_root), load(pde, "val", 128, data_root)
+    res = TRAIN_RES.get(pde, 128)
+    tr, va = load(pde, "train", res, data_root), load(pde, "val", res, data_root)
     if n_train is not None:
         tr = tr.subset(slice(0, n_train))
     net = make_surrogate(model_name, tr.u0, tr.uT, model_kwargs).to(device)
@@ -122,7 +137,7 @@ def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, 
     info = {
         "pde": pde, "model": model_name, "seed": seed, "n_train": len(x), "epochs": epochs,
         "batch_size": batch_size, "lr": lr, "weight_decay": weight_decay, "loss": loss,
-        "model_kwargs": {**DEFAULTS[model_name], **(model_kwargs or {})},
+        "model_kwargs": {**defaults(model_name, tr.u0.ndim - 2), **(model_kwargs or {})}, "train_res": res,
         "parameters": count_parameters(net.model), "best_val": best, "train_seconds": train_seconds,
         "device": str(device), "history": history,
     }
