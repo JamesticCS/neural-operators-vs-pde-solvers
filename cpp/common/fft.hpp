@@ -70,4 +70,44 @@ class CFFT {
   pocketfft::detail::pocketfft_c<double> plan_;
 };
 
+// 2D real FFT of an n0 x n1 row-major array (rows: real transforms of length n1,
+// then complex transforms of length n0 down each of the n1/2+1 columns). Output is
+// n0 x (n1/2+1), row-major; same normalisation conventions as above (inverse carries
+// 1/(n0 n1)). Built from per-instance 1D plans: pocketfft's multi-axis API uses a
+// global plan cache that is unlocked when POCKETFFT_NO_MULTITHREADING is defined.
+class RFFT2 {
+ public:
+  RFFT2(std::size_t n0, std::size_t n1) : n0_(n0), n1_(n1), m1_(n1 / 2 + 1), row_(n1), col_(n0), buf_(n0) {}
+
+  std::size_t rows() const { return n0_; }
+  std::size_t cols() const { return n1_; }
+  std::size_t spectral_size() const { return n0_ * m1_; }
+
+  void forward(const double* u, cplx* out) {
+    for (std::size_t i = 0; i < n0_; ++i) row_.forward(u + i * n1_, out + i * m1_);
+    for (std::size_t j = 0; j < m1_; ++j) {
+      for (std::size_t i = 0; i < n0_; ++i) buf_[i] = out[i * m1_ + j];
+      col_.forward(buf_.data());
+      for (std::size_t i = 0; i < n0_; ++i) out[i * m1_ + j] = buf_[i];
+    }
+  }
+
+  // in is not modified
+  void inverse(const cplx* in, double* u) {
+    tmp_.assign(in, in + spectral_size());
+    for (std::size_t j = 0; j < m1_; ++j) {
+      for (std::size_t i = 0; i < n0_; ++i) buf_[i] = tmp_[i * m1_ + j];
+      col_.inverse(buf_.data());
+      for (std::size_t i = 0; i < n0_; ++i) tmp_[i * m1_ + j] = buf_[i];
+    }
+    for (std::size_t i = 0; i < n0_; ++i) row_.inverse(tmp_.data() + i * m1_, u + i * n1_);
+  }
+
+ private:
+  std::size_t n0_, n1_, m1_;
+  RFFT row_;
+  CFFT col_;
+  std::vector<cplx> buf_, tmp_;
+};
+
 }  // namespace pde
