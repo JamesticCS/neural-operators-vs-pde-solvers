@@ -53,30 +53,33 @@ class DeepONet(nn.Module):
 
 class DeepONet2d(nn.Module):
     """DeepONet on the unit square: the branch reads the input on a `sensors` x `sensors`
-    grid (bilinear resampling from other grids); the trunk takes (x, y) plus non-periodic
-    Fourier features sin/cos(pi k x), sin/cos(pi k y), k = 1..trunk_freqs."""
+    grid (bilinear resampling from other grids); the trunk takes (x, y) plus Fourier
+    features sin/cos(pi k x), sin/cos(pi k y), k = 1..trunk_freqs at cell centres, or with
+    periodic=True sin/cos(2 pi k x), sin/cos(2 pi k y) at x_i = i / n (no raw coordinates)."""
 
     def __init__(self, in_channels: int, out_channels: int, sensors: int = 64, width: int = 256,
-                 depth: int = 4, basis: int = 128, trunk_freqs: int = 8):
+                 depth: int = 4, basis: int = 128, trunk_freqs: int = 8, periodic: bool = False):
         super().__init__()
+        self.periodic = periodic
         self.sensors = sensors
         self.out_channels = out_channels
         self.basis = basis
         self.trunk_freqs = trunk_freqs
         self.branch = mlp([in_channels * sensors * sensors] + [width] * depth + [out_channels * basis])
-        self.trunk = mlp([2 + 4 * trunk_freqs] + [width] * depth + [basis])
+        self.trunk = mlp([(0 if periodic else 2) + 4 * trunk_freqs] + [width] * depth + [basis])
         self.trunk_act = nn.GELU()
         self.bias = nn.Parameter(torch.zeros(out_channels))
 
     def trunk_features(self, nx: int, ny: int, device) -> torch.Tensor:
-        x = (torch.arange(nx, device=device, dtype=torch.float32) + 0.5) / nx
-        y = (torch.arange(ny, device=device, dtype=torch.float32) + 0.5) / ny
+        off, w = (0.0, 2 * math.pi) if self.periodic else (0.5, math.pi)
+        x = (torch.arange(nx, device=device, dtype=torch.float32) + off) / nx
+        y = (torch.arange(ny, device=device, dtype=torch.float32) + off) / ny
         X, Y = (g.reshape(-1, 1) for g in torch.meshgrid(x, y, indexing="ij"))
         k = torch.arange(1, self.trunk_freqs + 1, device=device, dtype=torch.float32)
-        feats = [X, Y]
+        feats = [] if self.periodic else [X, Y]
         for c in (X, Y):
-            feats += [torch.sin(math.pi * c * k), torch.cos(math.pi * c * k)]
-        return torch.cat(feats, dim=1)  # (nx ny, 2 + 4F)
+            feats += [torch.sin(w * c * k), torch.cos(w * c * k)]
+        return torch.cat(feats, dim=1)  # (nx ny, [2 +] 4F)
 
     def forward(self, u: torch.Tensor) -> torch.Tensor:  # (B, C_in, nx, ny) -> (B, C_out, nx, ny)
         B, _, nx, ny = u.shape

@@ -18,7 +18,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from .data.io import load
+from .data.io import load, load_pairs
 from .models import build, count_parameters
 
 DEFAULTS = {
@@ -32,7 +32,9 @@ DEFAULTS_2D = {
     "deeponet": {"width": 256, "depth": 4, "basis": 128, "dim": 2},
     "unet": {"base": 32, "levels": 4, "dim": 2},
 }
-TRAIN_RES = {"darcy": 64}  # training grid per PDE (default 128)
+TRAIN_RES = {"darcy": 64, "ks": 64, "gray_scott": 64}  # training grid per PDE (default 128)
+ROLLOUT_PDES = {"ks", "gray_scott"}  # trajectory datasets: learn the one-step map
+PDE_MODEL_KWARGS = {"gray_scott": {"periodic": True}}  # 2D models default to walls (Darcy)
 
 
 class Surrogate(nn.Module):
@@ -93,11 +95,13 @@ def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, 
           verbose: bool = True, loss: str = "flat") -> dict:
     """Train on `loss` (default: relative L2 over all channels); the checkpoint kept and the
     reported validation error always use the flat relative L2."""
+    model_kwargs = {**PDE_MODEL_KWARGS.get(pde, {}), **(model_kwargs or {})}
     device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     torch.manual_seed(seed)
     np.random.seed(seed)
     res = TRAIN_RES.get(pde, 128)
-    tr, va = load(pde, "train", res, data_root), load(pde, "val", res, data_root)
+    loader = load_pairs if pde in ROLLOUT_PDES else load
+    tr, va = loader(pde, "train", res, data_root), loader(pde, "val", res, data_root)
     if n_train is not None:
         tr = tr.subset(slice(0, n_train))
     net = make_surrogate(model_name, tr.u0, tr.uT, model_kwargs).to(device)

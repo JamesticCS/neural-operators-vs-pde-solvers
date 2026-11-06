@@ -78,9 +78,11 @@ class SpectralConv2d(nn.Module):
 
 
 class FNO2d(nn.Module):
-    """FNO on the unit square for non-periodic problems.
+    """FNO on the unit square.
 
-    The lifted field is zero-padded by n/8 on the high side of each axis before the
+    periodic=True (Gray-Scott): plain FNO with periodic grid features sin/cos(2 pi x),
+    sin/cos(2 pi y), no padding. periodic=False (Darcy): cell-centre coordinates as
+    grid features, and the lifted field is zero-padded by n/8 on the high side of each axis before the
     Fourier layers and cropped afterwards (Li et al. pad for the same reason: the
     solution is not periodic). The pad is a fixed fraction of the domain, so the
     padded box, and with it every Fourier mode's wavelength, is the same at every
@@ -88,19 +90,26 @@ class FNO2d(nn.Module):
     """
 
     def __init__(self, in_channels: int, out_channels: int, width: int = 32, modes: int = 12,
-                 layers: int = 4, pad_fraction: float = 0.125):
+                 layers: int = 4, pad_fraction: float = 0.125, periodic: bool = False):
         super().__init__()
-        self.pad_fraction = pad_fraction
-        self.lift = nn.Conv2d(in_channels + 2, width, 1)
+        self.periodic = periodic
+        self.pad_fraction = 0.0 if periodic else pad_fraction
+        self.lift = nn.Conv2d(in_channels + (4 if periodic else 2), width, 1)
         self.spectral = nn.ModuleList(SpectralConv2d(width, modes) for _ in range(layers))
         self.pointwise = nn.ModuleList(nn.Conv2d(width, width, 1) for _ in range(layers))
         self.proj = nn.Sequential(nn.Conv2d(width, 128, 1), nn.GELU(), nn.Conv2d(128, out_channels, 1))
 
-    @staticmethod
-    def grid_features(nx: int, ny: int, batch: int, device) -> torch.Tensor:
-        x = (torch.arange(nx, device=device, dtype=torch.float32) + 0.5) / nx  # cell centres
-        y = (torch.arange(ny, device=device, dtype=torch.float32) + 0.5) / ny
-        g = torch.stack(torch.meshgrid(x, y, indexing="ij"))
+    def grid_features(self, nx: int, ny: int, batch: int, device) -> torch.Tensor:
+        if self.periodic:  # points x_i = i / n
+            x = torch.arange(nx, device=device, dtype=torch.float32) / nx
+            y = torch.arange(ny, device=device, dtype=torch.float32) / ny
+            X, Y = torch.meshgrid(x, y, indexing="ij")
+            g = torch.stack([torch.sin(2 * math.pi * X), torch.cos(2 * math.pi * X),
+                             torch.sin(2 * math.pi * Y), torch.cos(2 * math.pi * Y)])
+        else:  # cell centres
+            x = (torch.arange(nx, device=device, dtype=torch.float32) + 0.5) / nx
+            y = (torch.arange(ny, device=device, dtype=torch.float32) + 0.5) / ny
+            g = torch.stack(torch.meshgrid(x, y, indexing="ij"))
         return g.unsqueeze(0).expand(batch, -1, -1, -1)
 
     def forward(self, u: torch.Tensor) -> torch.Tensor:  # u: (B, C_in, nx, ny)

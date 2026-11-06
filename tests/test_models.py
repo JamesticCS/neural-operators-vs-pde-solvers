@@ -132,3 +132,24 @@ def test_fno2d_padding_is_a_fixed_fraction_of_the_domain():
         y = model(torch.ones(1, 1, n, n, dtype=torch.float64))
         outs.append(y.reshape(1, 1, 32, n // 32, 32, n // 32).mean(dim=(3, 5)))
     assert torch.allclose(outs[1], outs[2], rtol=0.05, atol=0.05 * outs[2].abs().max().item())
+
+
+def test_periodic_unet2d_commutes_with_shifts():
+    # (the FNO is not shift-equivariant by design: its grid features encode position)
+    model = build("unet", 2, 2, **{**DEFAULTS_2D["unet"], "periodic": True}).double().eval()
+    u = torch.randn(1, 2, 64, 64, dtype=torch.float64)
+    shift = (8, 16)  # multiples of the U-Net's total pooling factor (8)
+    a = torch.roll(model(u), shift, dims=(-2, -1))
+    b = model(torch.roll(u, shift, dims=(-2, -1)))
+    assert torch.allclose(a, b, atol=1e-10)
+
+
+def test_periodic_fno2d_has_no_seam():
+    # periodic FNO: a field that is smooth across x = 1 gives an output smooth across x = 1
+    model = build("fno", 1, 1, **{**DEFAULTS_2D["fno"], "width": 8, "modes": 6, "periodic": True}).double()
+    x = torch.arange(64, dtype=torch.float64) / 64
+    u = torch.sin(2 * math.pi * x)[:, None] * torch.cos(2 * math.pi * x)[None, :]
+    y = model(u.reshape(1, 1, 64, 64))[0, 0]
+    jump_at_seam = (y[0] - y[-1]).abs().max()
+    typical_jump = (y[1:] - y[:-1]).abs().max()
+    assert jump_at_seam <= 1.5 * typical_jump
