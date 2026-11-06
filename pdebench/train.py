@@ -92,7 +92,7 @@ def predict(model: nn.Module, u0: np.ndarray, device, batch: int = 256) -> np.nd
 def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, epochs: int = 200,
           batch_size: int = 32, lr: float = 1e-3, weight_decay: float = 1e-4, model_kwargs: dict | None = None,
           data_root: str = "data", out: str | None = None, device: str | None = None, log_every: int = 5,
-          verbose: bool = True, loss: str = "flat") -> dict:
+          verbose: bool = True, loss: str = "flat", val_every: int = 1) -> dict:
     """Train on `loss` (default: relative L2 over all channels); the checkpoint kept and the
     reported validation error always use the flat relative L2."""
     model_kwargs = {**PDE_MODEL_KWARGS.get(pde, {}), **(model_kwargs or {})}
@@ -127,12 +127,14 @@ def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, 
             opt.step()
             sched.step()
             tot += batch_loss.item() * len(idx)
+        if ep % val_every and ep != epochs - 1:
+            continue  # validate every val_every epochs (and at the end)
         val = float(rel_l2(torch.as_tensor(predict(net, va.u0, device)), torch.as_tensor(va.uT)).mean())
         history.append({"epoch": ep, "train": tot / len(x), "val": val})
         if val < best:
             best = val
             best_state = {k: v.detach().clone() for k, v in net.state_dict().items()}
-        if verbose and (ep % log_every == 0 or ep == epochs - 1):
+        if verbose and ((ep // val_every) % log_every == 0 or ep == epochs - 1):
             print(f"[{pde}/{model_name}/s{seed}] epoch {ep:4d} train {tot / len(x):.3e} val {val:.3e} "
                   f"elapsed {time.perf_counter() - t0:.0f}s", flush=True)
     train_seconds = time.perf_counter() - t0
@@ -140,7 +142,7 @@ def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, 
 
     info = {
         "pde": pde, "model": model_name, "seed": seed, "n_train": len(x), "epochs": epochs,
-        "batch_size": batch_size, "lr": lr, "weight_decay": weight_decay, "loss": loss,
+        "batch_size": batch_size, "lr": lr, "weight_decay": weight_decay, "loss": loss, "val_every": val_every,
         "model_kwargs": {**defaults(model_name, tr.u0.ndim - 2), **(model_kwargs or {})}, "train_res": res,
         "parameters": count_parameters(net.model), "best_val": best, "train_seconds": train_seconds,
         "device": str(device), "history": history,
@@ -178,10 +180,11 @@ def main(argv=None):
     ap.add_argument("--out", default=None)
     ap.add_argument("--loss", default="flat", choices=sorted(LOSSES))
     ap.add_argument("--model-kwargs", default=None, help='JSON, e.g. {"modes": 32}')
+    ap.add_argument("--val-every", type=int, default=1, help="validate every k epochs (and at the end)")
     a = ap.parse_args(argv)
     out = a.out or f"checkpoints/{a.pde}/{a.model}_s{a.seed}.pt"
     info = train(a.pde, a.model, a.seed, a.n_train, a.epochs, a.batch_size, a.lr, data_root=a.data, out=out, loss=a.loss,
-                 model_kwargs=json.loads(a.model_kwargs) if a.model_kwargs else None)
+                 model_kwargs=json.loads(a.model_kwargs) if a.model_kwargs else None, val_every=a.val_every)
     print(f"best val rel L2 {info['best_val']:.3e}  ({info['parameters']} params, {info['train_seconds']:.0f}s)")
 
 

@@ -73,7 +73,8 @@ def _low_priority() -> dict:
 def command(j: dict) -> list[str]:
     cmd = [sys.executable, "-m", "pdebench.train", "--pde", j["pde"], "--model", j["model"],
            "--seed", str(j["seed"]), "--out", j["out"]]
-    for key, flag in (("epochs", "--epochs"), ("batch_size", "--batch-size"), ("lr", "--lr"), ("n_train", "--n-train"), ("loss", "--loss")):
+    for key, flag in (("epochs", "--epochs"), ("batch_size", "--batch-size"), ("lr", "--lr"), ("n_train", "--n-train"), ("loss", "--loss"),
+                      ("val_every", "--val-every")):
         if key in j:
             cmd += [flag, str(j[key])]
     if j.get("model_kwargs"):

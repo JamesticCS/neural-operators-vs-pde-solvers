@@ -1,0 +1,13 @@
+# Next tier (Allen-Cahn, focusing NLS): same protocol as the core comparison, unchanged:
+# learning rates from the core tuning (experiments/results/tune.json, not re-tuned for these
+# PDEs), 200 epochs, batch 64, 10k training samples, 5 seeds.
+#   python -m pdebench.queue experiments/train_next.yaml --workers 2
+checkpoints: checkpoints
+defaults: {epochs: 200, batch_size: 64}
+jobs:
+  - {pde: allen_cahn, model: fno, lr: 3.0e-04, seeds: [0, 1, 2, 3, 4]}
+  - {pde: allen_cahn, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2, 3, 4]}
+  - {pde: allen_cahn, model: unet, lr: 1.0e-02, seeds: [0, 1, 2, 3, 4]}
+  - {pde: nls, model: fno, lr: 3.0e-04, seeds: [0, 1, 2, 3, 4]}
+  - {pde: nls, model: deeponet, lr: 3.0e-03, seeds: [0, 1, 2, 3, 4]}
+  - {pde: nls, model: unet, lr: 1.0e-02, seeds: [0, 1, 2, 3, 4]}

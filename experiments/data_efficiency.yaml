@@ -1,0 +1,48 @@
+# E6 data efficiency: test error vs number of training samples.
+# Every run gets about the same number of optimizer steps as the full-data runs
+# (200 epochs x 157 batches = 31.4k; here 31.3k-33.3k after rounding to whole batches), so
+# small training sets are not also under-trained: epochs = 200 * 10000 / n_train.
+# Validation (1000 samples) picks the checkpoint every epochs/200 epochs, i.e. 200 times
+# per run as in the core. n_train = 10000 is the core run itself (seeds 0-2 reused).
+# Four PDEs spanning the core behaviours: smooth linear (heat), smooth nonlinear
+# (burgers_viscous), shocks (burgers_inviscid), dispersive (kdv). Learning rates as in the core.
+#   python -m pdebench.queue experiments/data_efficiency.yaml --workers 2
+checkpoints: checkpoints/e6
+defaults: {batch_size: 64}
+jobs:
+  - {pde: heat, model: fno, lr: 3.0e-04, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: heat, model: deeponet, lr: 3.0e-03, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: heat, model: unet, lr: 1.0e-02, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: heat, model: fno, lr: 3.0e-04, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: heat, model: deeponet, lr: 3.0e-03, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: heat, model: unet, lr: 1.0e-02, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: heat, model: fno, lr: 3.0e-04, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: heat, model: deeponet, lr: 3.0e-03, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: heat, model: unet, lr: 1.0e-02, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: fno, lr: 3.0e-04, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-03, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: unet, lr: 1.0e-02, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: fno, lr: 3.0e-04, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-03, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: unet, lr: 1.0e-02, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: fno, lr: 3.0e-04, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: deeponet, lr: 3.0e-03, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: burgers_viscous, model: unet, lr: 1.0e-02, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: fno, lr: 3.0e-04, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: deeponet, lr: 3.0e-03, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: unet, lr: 1.0e-02, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: fno, lr: 3.0e-04, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: deeponet, lr: 3.0e-03, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: unet, lr: 1.0e-02, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: fno, lr: 3.0e-04, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: deeponet, lr: 3.0e-03, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: burgers_inviscid, model: unet, lr: 1.0e-02, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: kdv, model: fno, lr: 3.0e-04, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: kdv, model: deeponet, lr: 3.0e-03, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: kdv, model: unet, lr: 1.0e-02, n_train: 300, epochs: 6666, val_every: 33, tag: n300, seeds: [0, 1, 2]}
+  - {pde: kdv, model: fno, lr: 3.0e-04, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: kdv, model: deeponet, lr: 3.0e-03, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: kdv, model: unet, lr: 1.0e-02, n_train: 1000, epochs: 2000, val_every: 10, tag: n1000, seeds: [0, 1, 2]}
+  - {pde: kdv, model: fno, lr: 3.0e-04, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: kdv, model: deeponet, lr: 3.0e-03, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
+  - {pde: kdv, model: unet, lr: 1.0e-02, n_train: 3000, epochs: 666, val_every: 3, tag: n3000, seeds: [0, 1, 2]}
