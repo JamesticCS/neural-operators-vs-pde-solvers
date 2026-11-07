@@ -106,17 +106,18 @@ inline int darcy_batch(int n, int B, const double* a, const double* f, double* u
   std::string error;
 #ifdef PDE_HAVE_OPENMP
   if (nthreads <= 0) nthreads = omp_get_max_threads();
-#pragma omp parallel num_threads(nthreads) reduction(max : max_iter)
+#pragma omp parallel num_threads(nthreads)
 #endif
   {
     Darcy2D solver(n, tol);
+    int local_max = 0;
 #ifdef PDE_HAVE_OPENMP
 #pragma omp for schedule(dynamic)
 #endif
     for (int b = 0; b < B; ++b) {
       try {
         solver.solve(a + b * S, f, u + b * S);
-        max_iter = std::max(max_iter, solver.iterations());
+        local_max = std::max(local_max, solver.iterations());
       } catch (const std::exception& e) {
 #ifdef PDE_HAVE_OPENMP
 #pragma omp critical
@@ -124,6 +125,10 @@ inline int darcy_batch(int n, int B, const double* a, const double* f, double* u
         error = e.what();
       }
     }
+#ifdef PDE_HAVE_OPENMP
+#pragma omp critical
+#endif
+    max_iter = std::max(max_iter, local_max);  // (OpenMP 2.0 has no max reduction)
   }
   (void)nthreads;
   if (!error.empty()) throw std::runtime_error(error);

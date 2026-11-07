@@ -50,8 +50,10 @@ endif()
 
 if(PDE_USE_OPENMP)
   if(MSVC)
-    # plain /openmp is OpenMP 2.0; the LLVM runtime supports unsigned loop indices etc.
-    target_compile_options(pdecore PUBLIC /openmp:llvm)
+    # MSVC's own runtime (vcomp, OpenMP 2.0: signed loop indices, no min/max reductions).
+    # Not /openmp:llvm: that runtime refuses to start in a process where PyTorch has already
+    # loaded Intel's libiomp5 (OMP Error #15), and the experiments use both.
+    target_compile_options(pdecore PUBLIC /openmp)
     target_compile_definitions(pdecore PUBLIC PDE_HAVE_OPENMP)
   else()
     find_package(OpenMP)
