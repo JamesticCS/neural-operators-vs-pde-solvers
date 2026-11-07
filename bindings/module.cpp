@@ -12,8 +12,11 @@
 #include "solvers/allen_cahn.hpp"
 #include "solvers/burgers_inviscid.hpp"
 #include "solvers/burgers_viscous.hpp"
+#include "solvers/darcy.hpp"
+#include "solvers/gray_scott.hpp"
 #include "solvers/heat.hpp"
 #include "solvers/kdv.hpp"
+#include "solvers/kuramoto_sivashinsky.hpp"
 #include "solvers/nls.hpp"
 #include "solvers/wave.hpp"
 
@@ -59,6 +62,18 @@ pde::FvScheme parse_scheme(const std::string& name) {
   throw std::invalid_argument("scheme must be 'godunov' or 'muscl'");
 }
 
+Array darcy_solve(const Array& a, const Array& f, double tol, int nthreads) {
+  if (a.ndim() != 3 || a.shape(1) != a.shape(2)) throw std::invalid_argument("a must have shape (B, n, n)");
+  const int B = static_cast<int>(a.shape(0)), n = static_cast<int>(a.shape(1));
+  if (f.ndim() != 2 || f.shape(0) != n || f.shape(1) != n) throw std::invalid_argument("f must have shape (n, n)");
+  Array u({B, n, n});
+  {
+    py::gil_scoped_release release;
+    pde::darcy_batch(n, B, a.data(), f.data(), u.mutable_data(), tol, nthreads);
+  }
+  return u;
+}
+
 }  // namespace
 
 PYBIND11_MODULE(pdesolvers, m) {
@@ -88,8 +103,17 @@ PYBIND11_MODULE(pdesolvers, m) {
            py::arg("n"), py::arg("L"), py::arg("scheme") = "muscl", py::arg("cfl") = 0.45);
   py::class_<pde::KdV, pde::Solver>(m, "KdV")
       .def(py::init<int, double, double>(), py::arg("n"), py::arg("L"), py::arg("dt"));
+  py::class_<pde::KuramotoSivashinsky, pde::Solver>(m, "KuramotoSivashinsky")
+      .def(py::init<int, double, double>(), py::arg("n"), py::arg("L"), py::arg("dt"));
+  py::class_<pde::GrayScott2D, pde::Solver>(m, "GrayScott2D", "State is [u, v], each n x n row-major (length 2 n^2)")
+      .def(py::init<int, double, double, double, double, double, double, double>(), py::arg("n"), py::arg("L"),
+           py::arg("Du"), py::arg("Dv"), py::arg("F"), py::arg("k"), py::arg("dt"), py::arg("keep_fraction") = 0.5);
   py::class_<pde::AllenCahn, pde::Solver>(m, "AllenCahn")
       .def(py::init<int, double, double, double>(), py::arg("n"), py::arg("L"), py::arg("eps"), py::arg("dt"));
   py::class_<pde::NLS, pde::Solver>(m, "NLS", "State is [Re psi, Im psi] of length 2n")
       .def(py::init<int, double, double>(), py::arg("n"), py::arg("L"), py::arg("dt"));
+  m.def("darcy", &darcy_solve, py::arg("a"), py::arg("f"), py::arg("tol") = 1e-10, py::arg("nthreads") = 0,
+        "Solve -div(a grad u) = f on the unit square, u = 0 on the boundary, for a batch of cell "
+        "coefficients a (B, n, n) (cell-centred finite volumes, index [i, j] = cell (x_i, y_j)); "
+        "returns u at cell centres, (B, n, n)");
 }

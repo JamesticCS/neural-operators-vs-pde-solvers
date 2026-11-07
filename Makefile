@@ -19,6 +19,9 @@ test-py:
 
 data:
 	$(PYTHON) -m pdebench.data.make_all --config experiments/data.yaml
+	$(PYTHON) -m pdebench.data.darcy --all
+	$(PYTHON) -m pdebench.data.rollout --pde ks --all
+	$(PYTHON) -m pdebench.data.rollout --pde gray_scott --all
 
 tune:
 	$(PYTHON) -m pdebench.queue experiments/tune.yaml --workers $(WORKERS)
