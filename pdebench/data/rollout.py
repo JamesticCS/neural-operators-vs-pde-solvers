@@ -178,7 +178,7 @@ ROLLOUT: dict[str, RolloutPDE] = {
     "ks": RolloutPDE(
         name="ks", dims=1, L=22.0, channels=("u",), n_truth=128, n_store=64,
         t_burn=100.0, dt_save=1.0, steps=200,
-        solver=lambda n: pdesolvers.KuramotoSivashinsky(n, 22.0, 0.01 * 128 / n),
+        solver=lambda n: pdesolvers.KuramotoSivashinsky(n, 22.0, 0.002 * 128 / n),  # chaos amplifies step error ~e^{0.048 t}
         sampler=_ks_sampler, params={"L": 22.0},
         description="u_t + u u_x + u_xx + u_xxxx = 0 on [0, 22), periodic; chaotic (Lyapunov time ~21)",
         samples={"train": 400, "val": 50, "test": 100},

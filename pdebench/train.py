@@ -34,7 +34,12 @@ DEFAULTS_2D = {
 }
 TRAIN_RES = {"darcy": 64, "ks": 64, "gray_scott": 64}  # training grid per PDE (default 128)
 ROLLOUT_PDES = {"ks", "gray_scott"}  # trajectory datasets: learn the one-step map
-PDE_MODEL_KWARGS = {"gray_scott": {"periodic": True}}  # 2D models default to walls (Darcy)
+# per-PDE architecture settings: 2D models default to walls (Darcy), Gray-Scott is periodic;
+# on KS's 64-point grid the DeepONet sensors and U-Net grid match the data (1D default 128)
+PDE_MODEL_KWARGS = {
+    "gray_scott": {m: {"periodic": True} for m in ("fno", "deeponet", "unet")},
+    "ks": {"deeponet": {"sensors": 64}, "unet": {"grid": 64}},
+}
 
 
 class Surrogate(nn.Module):
@@ -95,7 +100,7 @@ def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, 
           verbose: bool = True, loss: str = "flat", val_every: int = 1) -> dict:
     """Train on `loss` (default: relative L2 over all channels); the checkpoint kept and the
     reported validation error always use the flat relative L2."""
-    model_kwargs = {**PDE_MODEL_KWARGS.get(pde, {}), **(model_kwargs or {})}
+    model_kwargs = {**PDE_MODEL_KWARGS.get(pde, {}).get(model_name, {}), **(model_kwargs or {})}
     device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     torch.manual_seed(seed)
     np.random.seed(seed)
