@@ -190,21 +190,81 @@ def core_table():
     if not r:
         return
     s = r["summary"]
+    modes = (load("ablations") or {}).get("modes", {})
     pdes = list(dict.fromkeys(k.split("/")[0] for k in s))
-    lines = ["# Core test error (relative L2, n = 128): mean over seeds of the per-run mean; seed range in brackets", "",
-             "| PDE | " + " | ".join(LABELS[m] for m in MODELS) + " |", "|---|" + "---|" * len(MODELS)]
+    lines = ["# Core test error (relative L2, n = 128): mean over seeds of the per-run mean ± seed std", "",
+             "| PDE | " + " | ".join(LABELS[m] for m in MODELS) + " | FNO, 64 modes (post hoc) |",
+             "|---|" + "---|" * (len(MODELS) + 1)]
     for p in pdes:
         cells = []
         for m in MODELS:
             c = s.get(f"{p}/{m}")
             cells.append(f"{c['mean']:.2e} ({c['seeds']} seeds, ±{c['seed_std']:.0e})" if c else "-")
+        f64 = modes.get(p, {}).get("64")
+        cells.append(f"{f64['flat']['mean']:.2e} ({f64['flat']['seeds']} seeds, ±{f64['flat']['std']:.0e})" if f64 else "-")
         lines.append(f"| {PDE_LABELS.get(p, p)} | " + " | ".join(cells) + " |")
+    lines += ["", "FNO uses the pre-declared 16 Fourier modes. The last column is a post hoc ablation "
+              "(experiments/GATES.md): on advection and wave the ranking is decided by the mode cutoff. "
+              "The data are band-limited to k <= 63, so 64 modes contain these linear solution operators exactly, "
+              "and only FNO was given a capacity sweep."]
     OUT.mkdir(exist_ok=True)
     (OUT / "core_table.md").write_text("\n".join(lines) + "\n")
     print("figures/core_table.md")
 
 
-FIGURES = [core_table, e1_heatmap, e3_resolution, e4_table, e7_spectral]
+def fno_modes():
+    """FNO error against retained Fourier modes, with the other models' core errors for reference."""
+    r, core = load("ablations"), load("core")
+    if not r or not core:
+        return
+    pdes = [p for p in r["modes"] if r["modes"][p]]
+    fig, axes = small_multiples(pdes)
+    for ax, p in zip(axes, pdes):
+        cell = r["modes"][p]
+        ms = sorted(int(m) for m in cell)
+        y = [cell[str(m)]["flat"]["mean"] for m in ms]
+        lo = [cell[str(m)]["flat"]["min"] for m in ms]
+        hi = [cell[str(m)]["flat"]["max"] for m in ms]
+        ax.fill_between(ms, lo, hi, color=COLORS["fno"], alpha=0.15, linewidth=0)
+        ax.plot(ms, y, color=COLORS["fno"], marker=MARKERS["fno"])
+        for m in ("deeponet", "unet"):
+            c = core["summary"].get(f"{p}/{m}")
+            if c:
+                ax.axhline(c["mean"], color=COLORS[m], linestyle="--", linewidth=1.0)
+        ax.set_xscale("log", base=2)
+        ax.set_yscale("log")
+        ax.set_xticks(ms, [str(m) for m in ms])
+        ax.set_title(PDE_LABELS.get(p, p), color=INK)
+    for ax in axes[::3]:
+        ax.set_ylabel("mean relative $L^2$ error")
+    for ax in axes[-3:]:
+        ax.set_xlabel("FNO Fourier modes (core: 16; n = 128)")
+    handles = [plt.Line2D([], [], color=COLORS["fno"], marker=MARKERS["fno"], label="FNO (seeds 0-2, band min-max)")] + \
+              [plt.Line2D([], [], color=COLORS[m], linestyle="--", label=f"{LABELS[m]} (core)") for m in ("deeponet", "unet")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(0.5, 1.0))
+    fig.text(0.5, -0.02, "Post hoc ablation; the main table keeps the pre-declared 16 modes.",
+             ha="center", color=INK2, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "fno_modes")
+
+
+def wave_loss_table():
+    r = load("ablations")
+    if not r or not r.get("wave_loss"):
+        return
+    lines = ["# Wave: training loss over [u, u_t] flattened (core) vs each channel weighted equally (post hoc)", "",
+             "Test relative L2 (n = 128), mean over seeds 0-2 ± seed std. The flat metric is dominated by u_t.", "",
+             "| model | loss | flat | u | u_t |", "|---|---|---|---|---|"]
+    for m in MODELS:
+        for loss, s in r["wave_loss"].get(m, {}).items():
+            cells = [f"{s[k]['mean']:.2e} ± {s[k]['std']:.0e}" for k in ("flat", "ch0", "ch1")]
+            lines.append(f"| {LABELS[m]} | {loss} | " + " | ".join(cells) + " |")
+    OUT.mkdir(exist_ok=True)
+    (OUT / "wave_loss.md").write_text("\n".join(lines) + "\n")
+    print("figures/wave_loss.md")
+
+
+FIGURES = [core_table, e1_heatmap, e3_resolution, e4_table, e7_spectral, fno_modes, wave_loss_table]
 
 if __name__ == "__main__":
     only = set(sys.argv[1:])

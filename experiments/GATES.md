@@ -39,3 +39,47 @@ questions a bug would fail:
 
 Gate passed. The main table keeps the pre-declared settings (FNO with 16 modes, tuned
 learning rates); the mode-count ablation is reported separately as post hoc.
+
+## Post hoc ablations on the core PDEs (2026-11-08; prompted by results)
+
+Both were declared in their configs before running (`experiments/fno_modes.yaml`,
+`experiments/wave_loss.yaml`); numbers from `experiments/ablations.py` ->
+`results/ablations.json`, seeds 0-2, test split at n = 128.
+
+**FNO Fourier modes {16, 32, 64}.** On advection the error goes from 2.4e-2 to 2.9e-4, and
+on wave from 1.5e-1 to 3.0e-3. So with all modes FNO ranks first on both (U-Net 9.3e-3 and
+8.4e-3); with the pre-declared 16 modes it ranks behind U-Net. Elsewhere the effect is
+small: inviscid Burgers improves from 2.2e-2 to 1.6e-2 and still trails U-Net (1.1e-2);
+heat, viscous Burgers and KdV change by less than 30%.
+- **Mechanism checked, not assumed.** The data are band-limited to k <= 63, and advection
+  and wave are diagonal in Fourier space, so 64 modes contain the exact solution operator.
+  - With 16 modes, 99% of the squared test error is in k >= 16.
+  - Dropping k >= 16 from the truth alone costs 4.0e-2 (advection) and 2.3e-1 (wave).
+  - Wave is worst because u_t carries a factor k.
+- **Parameters.** The 64-mode FNO has 2.1M parameters, against 0.55M with 16 modes.
+- **A cost of more modes.** FNO-64 keeps its accuracy on finer test grids for advection
+  and heat, and on wave it improves (1.3e-3 at n = 1024). On KdV its error doubles at
+  n >= 256 (1.25e-3 -> 2.6e-3), while FNO-16 is flat (1.29e-3 -> 1.28e-3).
+  - Unconfirmed hypothesis: with modes up to the training grid's Nyquist, the pointwise
+    nonlinearities alias at n = 128 and the model fits to that aliasing.
+  - At n = 64 every 64-mode model fails, as expected: the grid cannot hold the band.
+- **Reporting.** The main table keeps 16 modes as pre-declared, and shows the 64-mode
+  column beside it marked post hoc. The comparison on transport problems is stated as
+  decided by the mode cutoff, not as a win for either architecture. Only FNO got a
+  capacity sweep.
+
+**Wave loss (core flat loss vs channels weighted equally).** The flat metric is
+effectively the u_t error: u_t carries about 36/37 of the squared norm.
+- **Trade-off.** Per-channel weighting cuts the u error 5x (FNO), 12x (DeepONet) and 8x
+  (U-Net). For FNO and U-Net it costs u_t accuracy (1.5e-1 -> 1.7e-1; 8.9e-3 -> 2.3e-2,
+  the latter with one bad seed).
+- **DeepONet.** Its u_t error also improves (3.1e-1 -> 2.3e-1), which suggests its core
+  wave result is partly optimisation-limited.
+- **Bias.** These runs are biased against the per-channel loss: learning rates were tuned
+  and checkpoints selected under the flat metric.
+
+**Follow-ups that need training, not yet run.**
+- U-Net on advection at a lower lr or for longer, so the baseline gets the same post hoc
+  courtesy as FNO.
+- The wave-loss comparison with FNO-64.
+- A DeepONet lr check on wave.

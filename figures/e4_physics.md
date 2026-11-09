@@ -19,7 +19,7 @@
 | Heat | share overshooting >1% | 0.0e+00 | 0.00e+00 | 0.00e+00 | 0.00e+00 |
 | Heat | TV excess | 0.0e+00 | 1.79e-05 | 5.29e-06 | 1.31e-05 |
 | Heat | share with TV increase | 0.0e+00 | 0.00e+00 | 0.00e+00 | 0.00e+00 |
-| Advection | mean drift | 0.0e+00 | 4.44e-04 | 7.99e-05 | 6.68e-05 |
-| Advection | $L^2$-norm drift | 0.0e+00 | 1.05e-03 | 2.04e-03 | 1.74e-04 |
+| Advection | mean drift | 0.0e+00 | 4.44e-04 | 7.99e-05 | 7.93e-05 |
+| Advection | $L^2$-norm drift | 0.0e+00 | 1.05e-03 | 2.04e-03 | 1.81e-04 |
 | Advection | overshoot | 1.9e-03 | 1.88e-03 | 1.88e-03 | 1.60e-03 |
-| Advection | share overshooting >1% | 3.8e-02 | 4.00e-02 | 4.22e-02 | 2.23e-02 |
+| Advection | share overshooting >1% | 3.8e-02 | 4.00e-02 | 4.22e-02 | 2.44e-02 |
