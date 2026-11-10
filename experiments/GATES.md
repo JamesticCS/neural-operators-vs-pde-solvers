@@ -78,8 +78,25 @@ effectively the u_t error: u_t carries about 36/37 of the squared norm.
 - **Bias.** These runs are biased against the per-channel loss: learning rates were tuned
   and checkpoints selected under the flat metric.
 
-**Follow-ups that need training, not yet run.**
+**Follow-ups that need training (declared here; run 2026-11-09, results below).**
 - U-Net on advection at a lower lr or for longer, so the baseline gets the same post hoc
   courtesy as FNO.
 - The wave-loss comparison with FNO-64.
 - A DeepONet lr check on wave.
+
+**Follow-ups, run (2026-11-09; experiments/followups.yaml, analysis experiments/followups.py,
+results/followups.json).** Seeds 0-2, test n = 128, mean +- std over seeds.
+- *U-Net on advection, lower lr:* 1e-2 (core) 8.8e-3 +- 4.2e-3; 3.3e-3 9.8e-3 +- 3.3e-3;
+  1e-3 1.36e-2 +- 6e-5. A lower rate doesn't help. It only removes the seed-to-seed spread.
+  The core U-Net advection number stands. Its weakness against FNO-64 isn't a learning-rate
+  artefact in this direction (longer training not tested).
+- *Wave loss with FNO-64:* the per-channel loss behaves as it does at 16 modes. u error
+  drops sixfold (3.13e-3 -> 5.1e-4), and u_t is essentially unchanged (3.04e-3 -> 3.14e-3).
+  So the loss effect is separate from the mode cutoff. It trades a few percent of u_t
+  accuracy for a much better u, at any capacity.
+- *DeepONet on wave, lr:* 1e-3 1.95e-1; 3e-3 (core) 3.08e-1; 9e-3 4.75e-1. The core rate,
+  taken from the core tuning and not re-tuned per PDE, was too high for wave. 1e-3 is
+  1.6x better and sits on the edge of this check, so DeepONet's core wave number is
+  handicapped by the protocol. Ranking unchanged: U-Net 9.0e-3, FNO-16 1.54e-1, FNO-64
+  3.0e-3. Reported as a limitation of using one learning rate per model across PDEs, not
+  re-run into the core table.

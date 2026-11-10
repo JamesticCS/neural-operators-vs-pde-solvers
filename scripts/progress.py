@@ -103,16 +103,31 @@ def render(configs: list[str]) -> str:
         else:
             pending.append(j)
 
-    # time per job, by model, scaled by epochs
-    per_epoch: dict[str, list[float]] = {}
-    for j, info in done:
-        per_epoch.setdefault(j["model"], []).append(info["train_seconds"] / max(info["epochs"], 1))
-    all_rates = [r for v in per_epoch.values() for r in v]
-    default_rate = sum(all_rates) / len(all_rates) if all_rates else 3.0
+    # seconds per epoch, from finished runs: same PDE and model if any, else same PDE (epoch
+    # sizes differ a lot between problems), else same model, else the overall mean
+    per_epoch: dict[tuple, list[float]] = {}
 
-    def rate(model: str) -> float:
-        v = per_epoch.get(model)
-        return sum(v) / len(v) if v else default_rate
+    def record(j: dict, r: float) -> None:
+        for key in ((j["pde"], j["model"]), (j["pde"],), (j["model"],), ()):
+            per_epoch.setdefault(key, []).append(r)
+
+    for j, info in done:
+        record(j, info["train_seconds"] / max(info["epochs"], 1))
+    # earlier runs of other configs fill in PDE/model pairs with no finished run here yet
+    seen = {(j["pde"], j["model"]) for j, _ in done}
+    for f in Path("checkpoints").glob("*/*.json"):
+        try:
+            info = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if "train_seconds" in info and info.get("epochs") and (info["pde"], info["model"]) not in seen:
+            record(info, info["train_seconds"] / info["epochs"])
+
+    def rate(j: dict) -> float:
+        for key in ((j["pde"], j["model"]), (j["pde"],), (j["model"],), ()):
+            if per_epoch.get(key):
+                return sum(per_epoch[key]) / len(per_epoch[key])
+        return 3.0
 
     lines = [f"Training progress   ({', '.join(Path(c).name for c in configs)})      {time.strftime('%H:%M:%S')}", ""]
     remaining = 0.0
@@ -126,17 +141,17 @@ def render(configs: list[str]) -> str:
             ep = int(ep) + 1
             if el:  # elapsed training time printed by train.py
                 left = float(el) / ep * (total - ep)
-                per_epoch.setdefault(j["model"], []).append(float(el) / ep)
+                record(j, float(el) / ep)
             else:  # older logs: fall back to the model's typical speed
-                left = rate(j["model"]) * (total - ep)
+                left = rate(j) * (total - ep)
             bar = "#" * int(30 * ep / total) + "-" * (30 - int(30 * ep / total))
             run_lines.append(f"  now: {label(j):34s} epoch {ep:3d}/{total}  val {float(val):.2e}  ~{fmt(left)} left")
             run_lines.append(f"       [{bar}]")
         else:
-            left = rate(j["model"]) * total
+            left = rate(j) * total
             run_lines.append(f"  now: {label(j):34s} starting up")
         remaining += left
-    remaining += sum(rate(j["model"]) * j.get("epochs", 100) for j in pending)
+    remaining += sum(rate(j) * j.get("epochs", 100) for j in pending)
     remaining /= max(len(running), 1)  # jobs running side by side share the remaining work
     n = len(jobs)
     frac = len(done) / n if n else 1.0
