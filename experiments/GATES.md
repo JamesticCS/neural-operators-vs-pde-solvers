@@ -100,3 +100,23 @@ results/followups.json).** Seeds 0-2, test n = 128, mean +- std over seeds.
   handicapped by the protocol. Ranking unchanged: U-Net 9.0e-3, FNO-16 1.54e-1, FNO-64
   3.0e-3. Reported as a limitation of using one learning rate per model across PDEs, not
   re-run into the core table.
+
+## Next tier: Allen-Cahn and focusing NLS (2026-11-10)
+
+Run as declared in experiments/train_next.yaml: the core protocol unchanged, the core learning
+rates (not re-tuned for these PDEs), 200 epochs, 5 seeds. Test error at n = 128 (mean
+per-sample relative L2, mean +- std over seeds; experiments/core_results.py, results/next.json):
+
+| | FNO | DeepONet | U-Net |
+|---|---|---|---|
+| Allen-Cahn | 5.6e-4 +- 1.7e-5 | 8.5e-3 +- 1.6e-4 | 4.6e-4 +- 3.7e-6 |
+| NLS (focusing) | 6.2e-2 +- 9.3e-4 | 4.9e-1 +- 5.3e-3 | 7.4e-2 +- 1.0e-3 |
+
+- Allen-Cahn is as easy as heat. FNO and U-Net are within 25% of each other, with U-Net
+  ahead. DeepONet is an order of magnitude behind, as on every core PDE.
+- Focusing NLS is the hardest problem so far for every model. Even the best mean error is
+  6%, and the 95th percentile is 17% (FNO) and 22% (U-Net). DeepONet is near 50%, close to
+  uninformative. FNO beats U-Net by 17%, outside the seed spread.
+- Caveat carried over from the follow-ups: one learning rate per model across PDEs cost
+  DeepONet 1.6x on wave. These numbers are protocol-bound, not each model's best.
+  Error by sample and the E1/E3/E4/E7 analyses for these two PDEs are still to do.

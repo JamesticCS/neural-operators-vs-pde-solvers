@@ -3,9 +3,13 @@
 Writes experiments/results/core.json (per-run and per PDE/model summaries) and
 prints a table: mean over seeds of the median and mean per-sample relative L2 error,
 with the spread over seeds.
+
+    python experiments/core_results.py                                  # core tier -> core.json
+    python experiments/core_results.py experiments/train_next.yaml next  # next tier -> next.json
 """
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -14,7 +18,8 @@ import yaml
 from pdebench.evaluate import test_errors
 from pdebench.queue import expand
 
-cfg = yaml.safe_load(Path("experiments/train_core.yaml").read_text())
+config, name = (sys.argv[1], sys.argv[2]) if len(sys.argv) > 2 else ("experiments/train_core.yaml", "core")
+cfg = yaml.safe_load(Path(config).read_text())
 runs, summary = [], {}
 for j in expand(cfg):
     e = test_errors(j["out"], j["pde"], 128)
@@ -35,5 +40,5 @@ for pde in pdes:
         row += f"   {means.mean():.2e} +- {means.std(ddof=1):.1e} (p95 {summary[f'{pde}/{m}']['p95']:.1e})"
     print(row)
 
-out = Path("experiments/results/core.json")
+out = Path(f"experiments/results/{name}.json")
 out.write_text(json.dumps({"summary": summary, "runs": runs}, indent=2))
