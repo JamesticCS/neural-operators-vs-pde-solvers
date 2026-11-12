@@ -1,0 +1,20 @@
+# Hard tier: 2D Darcy, and one-step maps for the Kuramoto-Sivashinsky and Gray-Scott rollouts
+# (E5). Full budgets as declared in experiments/tune_hard.yaml (darcy 500 epochs at batch 20,
+# ks 25 epochs, gray_scott 200 epochs), 5 seeds, learning rates from
+# experiments/results/tune_hard.json (grid extended twice; the second extension was declared
+# final). Two choices are still on the edge of the grid and use the edge value, reported as
+# edge-limited: Darcy U-Net (3.7e-4, 4% better than 1.1e-3) and Gray-Scott FNO (8.1e-3, 15%
+# better than 2.7e-3). The tuning budget was about 30% of these, so every final run is checked
+# for divergence late in training before it is used.
+#   python -m pdebench.queue experiments/train_hard.yaml --workers 2
+checkpoints: checkpoints
+jobs:
+  - {pde: darcy, model: fno, lr: 2.7e-03, epochs: 500, batch_size: 20, seeds: [0, 1, 2, 3, 4]}
+  - {pde: darcy, model: deeponet, lr: 3.3e-04, epochs: 500, batch_size: 20, seeds: [0, 1, 2, 3, 4]}
+  - {pde: darcy, model: unet, lr: 3.7e-04, epochs: 500, batch_size: 20, seeds: [0, 1, 2, 3, 4]}
+  - {pde: ks, model: fno, lr: 9.0e-04, epochs: 25, batch_size: 64, seeds: [0, 1, 2, 3, 4]}
+  - {pde: ks, model: deeponet, lr: 3.0e-03, epochs: 25, batch_size: 64, seeds: [0, 1, 2, 3, 4]}
+  - {pde: ks, model: unet, lr: 1.1e-03, epochs: 25, batch_size: 64, seeds: [0, 1, 2, 3, 4]}
+  - {pde: gray_scott, model: fno, lr: 8.1e-03, epochs: 200, batch_size: 64, seeds: [0, 1, 2, 3, 4]}
+  - {pde: gray_scott, model: deeponet, lr: 3.3e-04, epochs: 200, batch_size: 64, seeds: [0, 1, 2, 3, 4]}
+  - {pde: gray_scott, model: unet, lr: 3.0e-02, epochs: 200, batch_size: 64, seeds: [0, 1, 2, 3, 4]}

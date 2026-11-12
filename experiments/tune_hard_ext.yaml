@@ -1,0 +1,14 @@
+# Extension of the tune_hard learning-rate grid (experiments/tune_hard.yaml), one more
+# x3 step beyond every choice that landed on the edge of the grid (tune_hard_select.py
+# flags these). Same budget and seed; results go to the same directory, so the selection
+# script sees the whole grid. Added after the first 24 runs; Gray-Scott U-Net to follow if
+# its choice is also on an edge.
+checkpoints: checkpoints/tune_hard
+jobs:
+  - {pde: darcy, model: fno, lr: 2.7e-03, epochs: 150, batch_size: 20, tag: lr3e-03}
+  - {pde: darcy, model: deeponet, lr: 3.3e-04, epochs: 150, batch_size: 20, tag: lr3e-04}
+  - {pde: darcy, model: unet, lr: 1.1e-03, epochs: 150, batch_size: 20, tag: lr1e-03}
+  - {pde: ks, model: fno, lr: 2.7e-03, epochs: 8, batch_size: 64, tag: lr3e-03}
+  - {pde: ks, model: unet, lr: 1.1e-03, epochs: 8, batch_size: 64, tag: lr1e-03}
+  - {pde: gray_scott, model: fno, lr: 2.7e-03, epochs: 60, batch_size: 64, tag: lr3e-03}
+  - {pde: gray_scott, model: deeponet, lr: 3.3e-04, epochs: 60, batch_size: 64, tag: lr3e-04}

@@ -1,0 +1,16 @@
+# Second extension of the tune_hard learning-rate grid: six of the nine cells were still on
+# the edge after experiments/tune_hard_ext.yaml, each one more x3 step out. Stopping rule,
+# declared before these runs: this is the last extension. A cell still on the edge after it
+# takes the edge value, and is reported as edge-limited (results/tune_hard.json flags it).
+# Note on direction: the FNO cells keep moving up and the DeepONet/U-Net Darcy cells down;
+# with a 60-150 epoch tuning budget against 200-500 for the final runs, a short budget can
+# favour larger rates, so the final runs are checked for instability (GATES.md).
+checkpoints: checkpoints/tune_hard
+jobs:
+  - {pde: darcy, model: fno, lr: 8.1e-03, epochs: 150, batch_size: 20, tag: lr8e-03}
+  - {pde: darcy, model: deeponet, lr: 1.1e-04, epochs: 150, batch_size: 20, tag: lr1e-04}
+  - {pde: darcy, model: unet, lr: 3.7e-04, epochs: 150, batch_size: 20, tag: lr4e-04}
+  - {pde: ks, model: unet, lr: 3.7e-04, epochs: 8, batch_size: 64, tag: lr4e-04}
+  - {pde: gray_scott, model: fno, lr: 8.1e-03, epochs: 60, batch_size: 64, tag: lr8e-03}
+  - {pde: gray_scott, model: deeponet, lr: 1.1e-04, epochs: 60, batch_size: 64, tag: lr1e-04}
+  - {pde: gray_scott, model: unet, lr: 9.0e-02, epochs: 60, batch_size: 64, tag: lr9e-02}
