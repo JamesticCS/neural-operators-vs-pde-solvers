@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .data.io import load
-from .train import load_surrogate, predict
+from .data.io import load, load_pairs
+from .train import ROLLOUT_PDES, load_surrogate, predict
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -21,7 +21,8 @@ def rel_l2_np(pred: np.ndarray, true: np.ndarray) -> np.ndarray:
 
 @lru_cache(maxsize=64)
 def _test(pde: str, n: int, root: str):
-    return load(pde, "test", n, root)
+    # trajectory datasets (KS, Gray-Scott): the one-step pairs the surrogate was trained on
+    return (load_pairs if pde in ROLLOUT_PDES else load)(pde, "test", n, root)
 
 
 def checkpoint_path(pde: str, model: str, seed: int = 0, tag: str = "", root: str = "checkpoints") -> Path:

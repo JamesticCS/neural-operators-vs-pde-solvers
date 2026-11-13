@@ -1,4 +1,4 @@
-"""Test-set error of every core run at the training resolution (n=128).
+"""Test-set error of every run of a tier at its training resolution (128 for the 1D tiers, 64 for the hard tier).
 
 Writes experiments/results/core.json (per-run and per PDE/model summaries) and
 prints a table: mean over seeds of the median and mean per-sample relative L2 error,
@@ -6,6 +6,7 @@ with the spread over seeds.
 
     python experiments/core_results.py                                  # core tier -> core.json
     python experiments/core_results.py experiments/train_next.yaml next  # next tier -> next.json
+    python experiments/core_results.py experiments/train_hard.yaml hard  # hard tier -> hard.json
 """
 
 import json
@@ -22,7 +23,8 @@ config, name = (sys.argv[1], sys.argv[2]) if len(sys.argv) > 2 else ("experiment
 cfg = yaml.safe_load(Path(config).read_text())
 runs, summary = [], {}
 for j in expand(cfg):
-    e = test_errors(j["out"], j["pde"], 128)
+    meta = json.loads(Path(j["out"]).with_suffix(".json").read_text())
+    e = test_errors(j["out"], j["pde"], meta.get("train_res", 128))
     runs.append({"pde": j["pde"], "model": j["model"], "seed": j["seed"], "mean": float(e.mean()),
                  "median": float(np.median(e)), "p95": float(np.quantile(e, 0.95)), "max": float(e.max())})
 

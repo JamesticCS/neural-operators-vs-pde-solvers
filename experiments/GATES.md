@@ -120,3 +120,40 @@ per-sample relative L2, mean +- std over seeds; experiments/core_results.py, res
 - Caveat carried over from the follow-ups: one learning rate per model across PDEs cost
   DeepONet 1.6x on wave. These numbers are protocol-bound, not each model's best.
   Error by sample and the E1/E3/E4/E7 analyses for these two PDEs are still to do.
+
+## Hard tier: Darcy, and one-step maps for KS and Gray-Scott (2026-11-12)
+
+Run as declared in experiments/train_hard.yaml: full budgets, 5 seeds, learning rates from
+results/tune_hard.json. Darcy U-Net and Gray-Scott FNO use edge-of-grid rates (declared
+stopping rule). Test error at the training grid n = 64 (mean per-sample relative L2, mean +-
+std over seeds; experiments/core_results.py, results/hard.json). KS and Gray-Scott are
+one-step maps u(t_k) -> u(t_k+1) on test trajectories. "Persistence" predicts no change.
+
+| | FNO | DeepONet | U-Net | persistence |
+|---|---|---|---|---|
+| Darcy | 1.16e-2 +- 4.2e-4 | 3.80e-2 +- 4.2e-4 | 6.2e-3 +- 2.4e-4 | - |
+| KS (one step) | 3.0e-4 +- 1.1e-5 | 2.33e-3 +- 7.3e-5 | 4.4e-4 +- 1.9e-5 | 1.75e-1 |
+| Gray-Scott (one step) | 7.1e-4 +- 6.6e-5 | 2.00e-1 +- 5.7e-4 | 4.7e-4 +- 1.6e-4 | 1.60e-2 |
+
+- *Divergence check (declared because the tuning budget was ~30% of these):* none. In every
+  run the final validation error is within 1% of the best. FNO and U-Net reach their best in
+  the last 1-17% of training. Gray-Scott FNO at 8.1e-3 is noisy mid-run (validation jumps
+  up to 2x between logged epochs) but settles as the rate decays.
+- *Darcy:* U-Net beats FNO by 1.9x, well outside the seed spread. Plausibly because of the
+  discontinuous (thresholded) coefficient, which a 12-mode spectral layer represents poorly
+  (not tested).
+- *KS:* FNO beats U-Net by 1.5x. All three models are far below persistence (17.5%).
+- *Gray-Scott:* U-Net is ahead of FNO by 1.5x, but its seed spread is wide (2.8e-4 to
+  5.2e-4 on validation). FNO trains to 2.3e-4 but validates at 6.5e-4, a generalisation gap
+  the other two don't show at this size. DeepONet fails: 20% error, 12x worse than
+  predicting no change. Per channel (seed 0) it is 18% on u and 56% on v, the field holding
+  the localised spots. Its error is 12x the size of the true one-step change. All five tuned
+  learning rates gave 21-28%, so this isn't an optimisation setting. It matches
+  DeepONet's output being a sum of p global basis functions with no skip path, which can't
+  represent a near-identity map of localised structures. Not tested here: a residual
+  DeepONet (predicting u(t_k+1) - u(t_k)) would very likely fix it, but that is a different
+  model than the declared one. The result is reported as is, with this explanation marked as
+  a hypothesis.
+- Evaluation fix found while running this: pdebench/evaluate.py loaded the 1D/Darcy layout
+  for every PDE. It now loads the one-step pairs for trajectory datasets, as training does.
+  The 1D tiers are unaffected.
