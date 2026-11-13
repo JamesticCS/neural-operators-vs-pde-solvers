@@ -274,3 +274,22 @@ to 0.48 of its initial value).
   reproduces it. That part of the error is probably architectural, so more training
   likely won't remove it (not tested). On Allen-Cahn the error sits 2-4 orders below the
   signal up to k = 16. Above k = 32 the signal itself is below 1e-5.
+
+## Darcy across test grids (2026-11-12)
+
+Hard-tier Darcy models (trained at 64^2) evaluated on the test coefficients at 32^2-256^2
+(experiments/darcy_resolution.py, results/darcy_resolution.json; mean +- std over 5 seeds):
+
+| | 32^2 | 64^2 | 128^2 | 256^2 |
+|---|---|---|---|---|
+| FNO | 1.50e-2 +- 4.9e-4 | 1.16e-2 +- 4.2e-4 | 1.21e-2 +- 5.5e-4 | 1.24e-2 +- 6.2e-4 |
+| DeepONet | 3.78e-2 +- 4.4e-4 | 3.80e-2 +- 4.2e-4 | 3.80e-2 +- 4.0e-4 | 3.81e-2 +- 4.0e-4 |
+| U-Net | 1.35e-2 +- 5.7e-4 | 6.19e-3 +- 2.4e-4 | 8.31e-3 +- 3.3e-4 | 8.59e-3 +- 3.0e-4 |
+
+- FNO transfers to finer grids almost unchanged (+7% at 256^2). U-Net, which resamples
+  bilinearly to its 64^2 grid and back, loses 39% at 256^2 but stays ahead of FNO at every
+  grid from 64^2 up (1.4x at 256^2). On the 2D problem, discretisation invariance narrows
+  the gap without reversing it.
+- Coarser than training (32^2) hurts both FNO and U-Net (+29%, +118%). There the coarse
+  coefficient no longer resolves the thresholded interfaces the models learned from.
+- DeepONet is flat within 1%, at an error 2.5-6x higher.
