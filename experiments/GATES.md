@@ -144,16 +144,102 @@ one-step maps u(t_k) -> u(t_k+1) on test trajectories. "Persistence" predicts no
   (not tested).
 - *KS:* FNO beats U-Net by 1.5x. All three models are far below persistence (17.5%).
 - *Gray-Scott:* U-Net is ahead of FNO by 1.5x, but its seed spread is wide (2.8e-4 to
-  5.2e-4 on validation). FNO trains to 2.3e-4 but validates at 6.5e-4, a generalisation gap
-  the other two don't show at this size. DeepONet fails: 20% error, 12x worse than
-  predicting no change. Per channel (seed 0) it is 18% on u and 56% on v, the field holding
-  the localised spots. Its error is 12x the size of the true one-step change. All five tuned
-  learning rates gave 21-28%, so this isn't an optimisation setting. It matches
-  DeepONet's output being a sum of p global basis functions with no skip path, which can't
-  represent a near-identity map of localised structures. Not tested here: a residual
-  DeepONet (predicting u(t_k+1) - u(t_k)) would very likely fix it, but that is a different
-  model than the declared one. The result is reported as is, with this explanation marked as
-  a hypothesis.
+  5.2e-4 on validation). All three models generalise worse than they fit with 100 training
+  trajectories. Final train vs validation: FNO 2.3e-4 vs 6.5e-4 (seed 0); U-Net 1.8-2.3e-4
+  vs 2.8-5.2e-4, the seed spread sitting almost entirely in validation.
+- *Gray-Scott DeepONet fails:* 20% error, 12x worse than predicting no change. Per channel
+  (seed 0) it is 18% on u and 56% on v, the field holding the localised spots. Its error is
+  12x the size of the true one-step change. All five tuned learning rates gave 21-28%, so
+  this isn't an optimisation setting. An outside review (Fable) checked normalisation,
+  channel layout, sensors (identity at 64), periodic trunk features and train/test loading,
+  and found no bug. It measured the cause on the test split (reproduced by
+  experiments/deeponet_floor.py, results/deeponet_floor.json). The output is a combination of
+  p = 128 trunk functions per channel, and the best any 128-function basis can do caps the
+  error well above zero:
+
+  | best achievable test error | all | u | v |
+  |---|---|---|---|
+  | top-128 PCA modes of training targets, per channel | 12.8% | 10.7% | 41% |
+  | span of the trained trunk (128 functions + constant) | 12.4% | 10.6% | 38% |
+  | Fourier modes \|k\| <= 8 per axis (the trunk's frequency cap, 289 modes) | 4.4% | 3.3% | 17% |
+  | top-2000 PCA modes | 1.1% | | |
+
+  So basis width (p), not the frequency cap, is the binding limit. Spots at arbitrary
+  positions need many linear modes: even 2000 barely beat persistence. Generalisation
+  makes up the rest. Training error is 7.8% (last epoch; 8.7% re-evaluated on 2000 training
+  pairs), at the in-sample 128-mode floor (7.4%),
+  against 19.4% on validation: the branch MLP (8192 inputs) doesn't generalise its
+  coefficients from 100 trajectories. Roughly, 12% comes from width and the remaining 8%
+  from generalisation.
+  A residual DeepONet (predicting u(t_k+1) - u(t_k)) would beat persistence by construction
+  but stay width-limited. The 128-mode floor for the increment is 67% of its norm, about
+  1.1% of the field, so it would land between 1.1% and 1.6%: still 15-20x behind FNO and
+  U-Net. Not run. The declared model is reported, and DeepONet rollouts on Gray-Scott (E5)
+  carry no information beyond this.
 - Evaluation fix found while running this: pdebench/evaluate.py loaded the 1D/Darcy layout
   for every PDE. It now loads the one-step pairs for trajectory datasets, as training does.
   The 1D tiers are unaffected.
+
+## E5: rollouts on KS and Gray-Scott (2026-11-12)
+
+Every hard-tier one-step model is rolled out from the first state of each test trajectory
+(experiments/e5_rollout.py, results/e5_rollout.json). KS has 100 trajectories, 200 saved
+steps of 1 time unit, and a 1000-step long run for stability and statistics. Gray-Scott has
+30 trajectories and 100 saved steps of 10. Medians over trajectories, then over seeds.
+VPT is the valid prediction time (relative error first above 0.4).
+
+**KS (chaotic; Lyapunov exponent 0.048, so 1 Lyapunov time = 21 time units).**
+
+| | one-step error | VPT | VPT (Lyapunov times) | chaos floor VPT | blow-up |
+|---|---|---|---|---|---|
+| FNO | 2.2e-4 | 88 | 4.2 | 136 | 0 |
+| U-Net | 3.5e-4 | 84 | 4.0 | 124 | 0 |
+| DeepONet | 1.8e-3 | 48 | 2.3 | 96 | 0 |
+| solver, 32 points | 7.2e-4 | 140 | 6.7 | - | 0 |
+| solver, 64 points, dt 0.25 | 3.1e-5 | 125 | 6.0 | - | 0 |
+| persistence | 1.4e-1 | 2 | 0.1 | - | - |
+
+- *Chaos floor:* the reference solver started from the truth plus a perturbation the size
+  of the model's one-step error. The models lose a third to a half of the VPT that their
+  one-step accuracy would allow (FNO 88 vs 136, U-Net 84 vs 124, DeepONet 48 vs 96). Their
+  errors compound faster than chaos alone amplifies a single error.
+- Both cheap classical solvers outlast every surrogate: 125-140 vs 88. The 32-point solver
+  has a larger one-step error than FNO (7.2e-4 vs 2.2e-4) yet tracks the truth 1.6x longer.
+  Its errors stay on the dynamics, while the surrogates' don't. On the trajectory, the
+  surrogates aren't competitive with a coarse solver here.
+- No model blows up in 1000 steps (5x the record).
+- *Attractor statistics:* the value distributions match closely (1-Wasserstein 0.007 for
+  every model, value std 1.186 vs 1.185 reference). The declared spectral statistic (mean
+  |log10| ratio over modes 1-20) came out at 0.83-0.99 decades for all three. That is an
+  artefact of the metric, found when the two disagreed (post hoc, experiments/e5_ks_spectrum.py,
+  results/e5_ks_spectrum.json). Over modes 1-12 the models match the reference spectrum to
+  0.004 (FNO), 0.006 (U-Net) and 0.014 (DeepONet) decades. Modes 13 and up hold 2e-8 of the
+  energy. There every model sits on a noise floor near 1e-6 while the truth falls to 1e-11,
+  giving 2.1-2.5 decades. Those eight modes decide the declared number, including its
+  ranking (DeepONet "best"). Read correctly: all three reproduce the attractor's
+  energy-carrying statistics, and all three carry a small-scale error floor about five
+  orders of magnitude above the true dissipative-range spectrum. The declared value is kept
+  in e5_rollout.json, and the split is the one interpreted.
+
+**Gray-Scott (spot patterns).** Relative error after k steps (k x 10 time units):
+
+| | 1 | 10 | 25 | 50 | 100 | blow-up |
+|---|---|---|---|---|---|---|
+| U-Net | 4.7e-4 | 4.8e-3 | 6.2e-3 | 8.2e-3 | 1.9e-2 | 0 |
+| FNO | 1.0e-3 | 8.4e-3 | 1.5e-2 | 2.0e-2 | 5.3e-2 | 0 |
+| DeepONet | 6.2e-2 | 3.1e-1 | 1.2 | 17 | 4.3e3 | 1.0 |
+| solver, 128^2 | 2.2e-6 | 6.5e-4 | 8.8e-4 | 1.9e-3 | 7.9e-3 | 0 |
+| solver, 64^2 | 3.1e-4 | 1.4e-2 | 4.2e-2 | 1.0e-1 | 2.5e-1 | 0 |
+| persistence | 1.8e-2 | 1.1e-1 | 2.3e-1 | 4.1e-1 | 6.5e-1 | - |
+
+- VPT is saturated (the whole record of 1000) for FNO, U-Net and both solvers, so the error
+  curve carries the comparison.
+- U-Net and FNO beat the 64^2 solver (the surrogates' own grid) from step 10 on, by 5-13x
+  at the end. Their errors grow slowly while the coarse solver's patterns drift. The 128^2
+  solver (reference 256^2) stays 2.4x ahead of U-Net at step 100.
+- DeepONet blows up in every rollout. Its one-step error is already larger than the
+  per-step change (see the hard tier above). This is the expected consequence, not new
+  information.
+- The rollout one-step errors here are medians of the first step from t = 0. The
+  hard-tier table gives means over all steps. So the two differ (FNO 1.0e-3 vs 7.1e-4,
+  DeepONet 6.2e-2 vs 0.20) and aren't directly comparable.
