@@ -11,11 +11,14 @@ Mean (and min/max) over seeds per model.
 Writes experiments/results/e7_spectral.json.
 """
 
+import sys
+
 import numpy as np
 
 from pdebench.analysis import MODELS, by_cell, predict_cached, runs, save
 
-cells = by_cell(runs())
+config, name = (sys.argv[1], sys.argv[2]) if len(sys.argv) > 2 else ("experiments/train_core.yaml", "e7_spectral")
+cells = by_cell(runs(config))
 out = {}
 for pde in dict.fromkeys(p for p, _ in cells):
     entry = {"models": {}}
@@ -37,4 +40,4 @@ for pde in dict.fromkeys(p for p, _ in cells):
                   " ".join(f"{e.mean(0)[k]:.1e}" for k in (1, 8, 16, 32, 48)) +
                   "  | true: " + " ".join(f"{entry['true'][k]:.1e}" for k in (1, 8, 16, 32, 48)), flush=True)
     out[pde] = entry
-save("e7_spectral", out)
+save(name, out)

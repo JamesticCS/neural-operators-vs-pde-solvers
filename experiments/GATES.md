@@ -243,3 +243,34 @@ VPT is the valid prediction time (relative error first above 0.4).
 - The rollout one-step errors here are medians of the first step from t = 0. The
   hard-tier table gives means over all steps. So the two differ (FNO 1.0e-3 vs 7.1e-4,
   DeepONet 6.2e-2 vs 0.20) and aren't directly comparable.
+
+## Next tier: E1, E3, E4, E7 (2026-11-12)
+
+Same scripts as the core tier, run on experiments/train_next.yaml (results/*_next.json).
+The physics checks for these two PDEs were added to experiments/e4_physics.py before
+evaluating, and validated on the reference data first. Truth u0 -> uT conserves NLS mass to
+2e-9 and the Hamiltonian to 3e-7. The Allen-Cahn free energy falls in every sample (median
+to 0.48 of its initial value).
+
+- *E1, error vs smoothness (median per alpha bin, roughest -> smoothest):* every model is
+  worse on rougher data. Allen-Cahn U-Net goes 7.3e-4 -> 1.5e-4 and FNO 8.7e-4 -> 2.9e-4.
+  NLS is where it bites: FNO 13% -> 1.8%, U-Net 18% -> 1.7%, DeepONet 56% -> 39%. U-Net
+  is worse than FNO on rough NLS data and ties it on smooth data. FNO's NLS lead comes
+  from the rough half.
+- *E3, test grid 64-1024 (trained at 128):* FNO and U-Net are grid-independent from 128 up
+  on both PDEs, to the third digit. At 64 points their Allen-Cahn error rises 5-6x (2.8e-3).
+  The fronts have width sqrt(2) eps = 0.035, about two cells at n = 64, so that grid
+  undersamples the target itself. DeepONet drifts up 30% from 128 to 1024 on Allen-Cahn.
+- *E4, physics:* Allen-Cahn is clean for all three. No prediction raises the free energy
+  above E(u0), and the maximum principle holds (DeepONet overshoots by 2e-6 of the bound).
+  Free-energy error is 2e-4 for FNO and U-Net and 2.7e-3 for DeepONet. NLS is not:
+  mass drift is 0.33% (U-Net), 1.6% (FNO) and 17% (DeepONet), and Hamiltonian drift
+  3.4%, 5.6% and 16%. U-Net conserves mass 5x better than FNO despite a 20% higher L2
+  error. Neither has any conservation built in.
+- *E7, error by mode (NLS):* from k = 32 up, every model's error equals the true spectrum
+  at that mode (5.7e-3 vs 5.8e-3 at k = 32, 2.9e-3 vs 3.0e-3 at k = 48, as shares of the
+  total norm). The models predict essentially nothing there. Focusing puts real content up
+  to the training grid's Nyquist mode, and none of the three models (FNO keeps 16 modes)
+  reproduces it. That part of the error is probably architectural, so more training
+  likely won't remove it (not tested). On Allen-Cahn the error sits 2-4 orders below the
+  signal up to k = 16. Above k = 32 the signal itself is below 1e-5.

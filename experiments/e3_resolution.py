@@ -8,12 +8,15 @@ cell averages for inviscid Burgers).
 Writes experiments/results/e3_resolution.json.
 """
 
+import sys
+
 import numpy as np
 
 from pdebench.analysis import MODELS, by_cell, predict_cached, rel_l2, runs, save, seed_stats
 from pdebench.data.generate import TEST_RES
 
-cells = by_cell(runs())
+config, name = (sys.argv[1], sys.argv[2]) if len(sys.argv) > 2 else ("experiments/train_core.yaml", "e3_resolution")
+cells = by_cell(runs(config))
 out = {"resolutions": list(TEST_RES), "pdes": {}}
 for (pde, model), jobs in cells.items():
     res = {}
@@ -27,4 +30,4 @@ for (pde, model), jobs in cells.items():
         res[str(n)] = {"mean": seed_stats(means), "median": seed_stats(medians)}
     out["pdes"].setdefault(pde, {})[model] = res
     print(f"{pde:17s} {model:9s} " + "  ".join(f"n={n}: {res[str(n)]['mean']['mean']:.2e}" for n in TEST_RES), flush=True)
-save("e3_resolution", out)
+save(name, out)

@@ -8,6 +8,8 @@ Per cell: median over test samples in the bin, then mean over seeds.
 Writes experiments/results/e1_accuracy.json.
 """
 
+import sys
+
 import numpy as np
 
 from pdebench.analysis import MODELS, by_cell, predict_cached, rel_l2, runs, save, seed_stats
@@ -15,7 +17,8 @@ from pdebench.data.io import load
 
 ALPHA_BINS = np.linspace(1.5, 4.0, 6)
 
-cells = by_cell(runs())
+config, name = (sys.argv[1], sys.argv[2]) if len(sys.argv) > 2 else ("experiments/train_core.yaml", "e1_accuracy")
+cells = by_cell(runs(config))
 pdes = list(dict.fromkeys(p for p, _ in cells))
 out = {"alpha_bins": ALPHA_BINS.tolist(), "pdes": {}}
 for pde in pdes:
@@ -55,4 +58,4 @@ for pde in pdes:
         print(f"{pde:17s} {model:9s} mean {np.mean(overall_mean):.2e}  " +
               "  ".join(f"{np.mean(v):.1e}" for v in per_seed.values()), flush=True)
     out["pdes"][pde] = res
-save("e1_accuracy", out)
+save(name, out)
