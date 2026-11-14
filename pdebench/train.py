@@ -18,7 +18,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from .data.io import load, load_pairs
+from .data.io import Split, load, load_pairs
 from .models import build, count_parameters
 
 DEFAULTS = {
@@ -56,6 +56,24 @@ class Surrogate(nn.Module):
         view = lambda b: b.reshape(1, -1, *([1] * (u0.dim() - 2)))
         z = self.model((u0 - view(self.in_mean)) / view(self.in_std))
         return z * view(self.out_std) + view(self.out_mean)
+
+
+def first_n(split: Split, n: int) -> Split:
+    """The first n training samples, keeping the share of each initial-condition family.
+
+    Splits generated from several families (inviscid Burgers: smooth fields, then step
+    functions) are stored family by family, so a plain slice would hold only the first family.
+    Here each family contributes its first floor(n * share) samples, remainders going to the
+    first families, so subsets stay nested (300 within 1000 within 3000). Splits without a
+    `family` label are drawn i.i.d. and get the plain slice."""
+    fam = split.meta.get("family")
+    if fam is None or n >= len(fam):
+        return split.subset(slice(0, n))
+    labels, counts = np.unique(fam, return_counts=True)
+    take = n * counts // len(fam)
+    take[: n - take.sum()] += 1
+    idx = np.concatenate([np.flatnonzero(fam == lab)[:k] for lab, k in zip(labels, take)])
+    return split.subset(idx)
 
 
 def rel_l2(pred: torch.Tensor, true: torch.Tensor) -> torch.Tensor:
@@ -108,7 +126,7 @@ def train(pde: str, model_name: str, seed: int = 0, n_train: int | None = None, 
     loader = load_pairs if pde in ROLLOUT_PDES else load
     tr, va = loader(pde, "train", res, data_root), loader(pde, "val", res, data_root)
     if n_train is not None:
-        tr = tr.subset(slice(0, n_train))
+        tr = first_n(tr, n_train)
     net = make_surrogate(model_name, tr.u0, tr.uT, model_kwargs).to(device)
     x = torch.as_tensor(tr.u0, dtype=torch.float32, device=device)
     y = torch.as_tensor(tr.uT, dtype=torch.float32, device=device)

@@ -96,3 +96,19 @@ def test_test_split_is_restricted_from_one_reference(tmp_path):
     fine = load("burgers_inviscid", "test", 1024, tmp_path)
     coarse = load("burgers_inviscid", "test", 128, tmp_path)
     np.testing.assert_allclose(coarse.uT, fine.uT.reshape(4, 1, 128, 8).mean(-1), atol=1e-13)
+
+
+def test_first_n_keeps_family_shares():
+    import numpy as np
+    from pdebench.data.io import Split
+    from pdebench.train import first_n
+
+    fam = np.r_[np.zeros(6, int), np.ones(4, int)]  # stored family by family, 60/40
+    u = np.arange(10, dtype=float)[:, None, None]
+    s = Split(u, u, {"family": fam}, {})
+    sub = first_n(s, 5)
+    assert list(sub.meta["family"]) == [0, 0, 0, 1, 1]
+    assert list(sub.u0[:, 0, 0]) == [0, 1, 2, 6, 7]
+    assert set(first_n(s, 3).u0[:, 0, 0]) <= set(sub.u0[:, 0, 0])  # nested
+    plain = Split(u, u, {}, {})
+    assert list(first_n(plain, 4).u0[:, 0, 0]) == [0, 1, 2, 3]  # no families: plain slice

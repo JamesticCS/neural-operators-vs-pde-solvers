@@ -293,3 +293,22 @@ Hard-tier Darcy models (trained at 64^2) evaluated on the test coefficients at 3
 - Coarser than training (32^2) hurts both FNO and U-Net (+29%, +118%). There the coarse
   coefficient no longer resolves the thresholded interfaces the models learned from.
 - DeepONet is flat within 1%, at an error 2.5-6x higher.
+
+## E6 training-subset bug, found during the run (2026-11-13)
+
+E6 trains on the first n_train samples of each training set. Inviscid Burgers is the one
+dataset drawn from two initial-condition families (smooth GRF fields and step functions,
+50/50 in every split), and it is stored family by family: samples 0-4999 are GRF, 5000-9999
+step functions. Its first 300, 1000 and 3000 samples were therefore all smooth, while half
+of the test set starts from steps. The symptom: FNO at n = 3000 reached 1.3% on its own
+training samples but 35% mean (11% median) on the test set, against 2.2% for the core FNO
+trained on all 10000. That is distribution shift from the subset, not data efficiency.
+
+- Fix: `first_n` in pdebench/train.py takes the first floor(n x share) samples of each
+  family (remainders to the first families), so subsets keep the 50/50 mix and stay nested.
+  Splits without a family label are drawn i.i.d. and keep the plain slice. Only inviscid
+  Burgers carries family labels, and no experiment other than E6 trains on a subset.
+- The 24 finished inviscid runs on the ordered subsets are kept in
+  checkpoints/e6_ordered_subset/ and are not used. All 27 inviscid runs are redone.
+- Heat and viscous Burgers runs are unaffected and kept: first-n of an i.i.d. split is a
+  random sample, and `first_n` returns exactly the same samples for them as before.

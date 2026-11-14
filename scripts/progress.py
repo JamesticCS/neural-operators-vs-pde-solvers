@@ -103,30 +103,43 @@ def render(configs: list[str]) -> str:
         else:
             pending.append(j)
 
-    # seconds per epoch, from finished runs: same PDE and model if any, else same PDE (epoch
-    # sizes differ a lot between problems), else same model, else the overall mean
-    per_epoch: dict[tuple, list[float]] = {}
+    # seconds per optimizer step, from finished runs: same PDE and model if any, else same PDE,
+    # else same model, else the overall mean. Per step rather than per epoch, because an epoch
+    # on 300 samples is ~30x shorter than one on the full training set.
+    per_step: dict[tuple, list[float]] = {}
+    full_n: dict[str, int] = {}  # training-set size of runs that used the whole set
 
-    def record(j: dict, r: float) -> None:
+    def record(j: dict, seconds_per_epoch: float) -> None:
+        r = seconds_per_epoch / steps_per_epoch(j)
         for key in ((j["pde"], j["model"]), (j["pde"],), (j["model"],), ()):
-            per_epoch.setdefault(key, []).append(r)
+            per_step.setdefault(key, []).append(r)
 
-    for j, info in done:
-        record(j, info["train_seconds"] / max(info["epochs"], 1))
-    # earlier runs of other configs fill in PDE/model pairs with no finished run here yet
-    seen = {(j["pde"], j["model"]) for j, _ in done}
-    for f in Path("checkpoints").glob("*/*.json"):
+    def steps_per_epoch(j: dict) -> int:
+        n = j.get("n_train") or full_n.get(j["pde"])
+        return max(1, -(-n // j.get("batch_size", 32))) if n else 1
+
+    infos = []
+    for f in Path("checkpoints").glob("**/*.json"):
         try:
             info = json.loads(f.read_text())
         except (OSError, ValueError):
             continue
-        if "train_seconds" in info and info.get("epochs") and (info["pde"], info["model"]) not in seen:
+        if "train_seconds" in info and info.get("epochs") and "pde" in info:
+            infos.append(info)
+            if f.parent.parent == Path("checkpoints") and info.get("n_train"):
+                full_n[info["pde"]] = max(full_n.get(info["pde"], 0), info["n_train"])
+    for j, info in done:
+        record(info, info["train_seconds"] / max(info["epochs"], 1))
+    # earlier runs of other configs fill in PDE/model pairs with no finished run here yet
+    seen = {(j["pde"], j["model"]) for j, _ in done}
+    for info in infos:
+        if (info["pde"], info["model"]) not in seen:
             record(info, info["train_seconds"] / info["epochs"])
 
-    def rate(j: dict) -> float:
+    def rate(j: dict) -> float:  # seconds per epoch of job j
         for key in ((j["pde"], j["model"]), (j["pde"],), (j["model"],), ()):
-            if per_epoch.get(key):
-                return sum(per_epoch[key]) / len(per_epoch[key])
+            if per_step.get(key):
+                return sum(per_step[key]) / len(per_step[key]) * steps_per_epoch(j)
         return 3.0
 
     lines = [f"Training progress   ({', '.join(Path(c).name for c in configs)})      {time.strftime('%H:%M:%S')}", ""]
