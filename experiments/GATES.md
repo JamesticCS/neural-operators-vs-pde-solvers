@@ -353,3 +353,72 @@ fit over all four sizes; the 3k->10k column is the last segment alone.
   for all models at every size (FNO 2.7e-2 vs 1.7e-2 at 10000). A guess, not tested: GRF
   fields steepen into shocks at positions that depend on the whole field, while steps
   start sharp and move at speeds set by the jump values alone.
+
+## Contribution 1: conservative FNO (2026-11-14)
+
+Every prediction is projected onto the states with its input's conserved quantities: the
+mean (advection, heat, both Burgers, KdV, KS), also the L2 norm (advection, KdV), the two
+wave means (mean u_t conserved, mean u growing by T mean u_t), and NLS mass. The projection
+is the nearest state in L2 (shift the mean, then rescale the fluctuation). It is applied
+post hoc to the trained models, all seeds, all three architectures
+(experiments/c1_conservative.py, results/c1_conservative.json). The reference data conserve
+every one of these to 1e-13 or better at n = 128 (NLS mass 3e-7), so a projection cannot
+move a prediction away from the truth's invariants.
+
+- *Single step:* the models already conserve the means well. Drift is 1e-5 to 1e-3 of the
+  field's RMS, except wave (FNO 0.7%, DeepONet 2.8%). So the projection changes test error by
+  0 to 5%, a small improvement in nearly every case (largest: U-Net heat -5.0%, FNO KdV
+  -5.1%). On NLS, where mass drifts most (FNO 1.6%, DeepONet 17%, U-Net 0.3%), it barely
+  moves FNO (-1.0%) and U-Net (+0.1%) and makes DeepONet worse (+1.5%). The mass error is
+  not where the prediction error is.
+- *KS rollouts (mean projected every step):* VPT changes by at most 3 time units (U-Net 0 to
+  +3, FNO 0 to -1, DeepONet 0), against a VPT of 50-90. The rollouts do not drift in mean.
+- *KdV, the T-map applied 10 times (t = 3..30) from 200 test inputs*, against reference
+  solves (self-convergence 2e-9): the projection helps more the longer the rollout. FNO
+  after 10 maps: 51% -> 26%, crossing 10% error at map 5 instead of 4. DeepONet 65% -> 55%,
+  U-Net 65% -> 56%. A plausible mechanism (not tested): soliton speed is tied to amplitude,
+  so restoring the L2 norm restores the speeds and slows the phase error that dominates
+  long KdV rollouts.
+- *NLS, 10 maps (t = 2..20):* every model is above 50% error after the second map with or
+  without the projection, and above 100% from map 4. After one map the focused states lie
+  outside the training distribution of initial conditions. Mass projection makes DeepONet
+  worse (100% -> 141%) and does nothing for the others.
+- *Not run:* an FNO trained end-to-end with the projection as its output layer. At one step
+  the post hoc projection moves the error by at most 5%, and its rollout effect comes from
+  applying it at every step, which the post hoc version already does. Training with it is
+  not expected to change these conclusions; that is a judgement, not a measurement.
+
+Summary: conservation by projection is cheap and never hurts on the 1D tiers by more than
+0.1%, except DeepONet on NLS (+1.5%). It does little for one-step accuracy and helps where an invariant controls
+the dynamics (KdV amplitude-speed), halving FNO's 10-map error there. It cannot rescue a
+rollout that has left the training distribution (NLS).
+
+## Contribution 2: error indicator from ensemble disagreement (2026-11-14)
+
+The five trained seeds of each model form an ensemble. The indicator is their per-sample
+spread, ||std over seeds|| / ||ensemble mean||, which needs no truth
+(experiments/c2_indicator.py, results/c2_indicator.json, per-sample values in
+results/c2_indicator_samples.npz). Two deployments: the ensemble mean flagged by the spread
+of all five, and seed 0 alone flagged by the spread of seeds 1-4 (so a model is never part
+of its own warning). Test sets of all eleven PDEs (KS and Gray-Scott: one-step pairs).
+
+- *It ranks errors well almost everywhere.* Spearman correlation with the actual error is
+  0.79-0.99 in 29 of 33 cells (ensemble deployment), and the AUROC for flagging the worst
+  10% of predictions is 0.91-1.00 in 28. The seed-0 deployment is as good (within ±0.05 in
+  all but three cells). Weakest: DeepONet on NLS (0.67, AUROC 0.79), Darcy (0.72-0.83, AUROC
+  0.82-0.87, all three models), U-Net on Gray-Scott (0.75; 0.63 for seed 0).
+- *It finds nearly the same samples as an oracle.* The 10% of samples with the highest
+  spread hold 14-44% of the total error; ranking by the true error would capture 15-44%.
+  The gap is at most 4 percentage points in 28 of 33 cells (largest 6).
+- *But errors are not concentrated.* Even the oracle's worst 10% hold only 15-44% of the
+  error, typically about 30%. Errors are spread over many samples, not a few failures, so
+  replacing the flagged 10% with exact answers can lower the mean error by at most about a
+  third. This bounds what the hybrid (contribution 3) can achieve at small flagged
+  fractions, however good the indicator.
+- *The ensemble mean is itself more accurate* than one model: lower error than seed 0 in 31
+  of 33 cells, by up to 2.2x (DeepONet gains most, e.g. heat 2.2e-3 -> 1.0e-3). The
+  exceptions are U-Net on advection, where one bad seed (1.4%) pulls the mean above seed 0,
+  and U-Net on Gray-Scott, where seed 0 is the best of the five. This costs 5x the training
+  and 5x the inference.
+- Semigroup consistency (comparing one T-step with two T/2-steps) was the other planned
+  indicator. It needs models for T/2, which were not trained; not run.
