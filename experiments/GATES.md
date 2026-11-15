@@ -312,3 +312,44 @@ trained on all 10000. That is distribution shift from the subset, not data effic
   checkpoints/e6_ordered_subset/ and are not used. All 27 inviscid runs are redone.
 - Heat and viscous Burgers runs are unaffected and kept: first-n of an i.i.d. split is a
   random sample, and `first_n` returns exactly the same samples for them as before.
+
+## E6: data efficiency (2026-11-14)
+
+108 runs (4 PDEs x 3 models x n_train 300/1000/3000 x 3 seeds), no failures; n_train =
+10000 is the core run, seeds 0-2. Every run gets ~31k optimizer steps, so small sets are not
+also under-trained. Mean test relative L2, mean over 3 seeds
+(experiments/e6_data_efficiency.py, results/e6_data_efficiency.json). The slope is the log-log
+fit over all four sizes; the 3k->10k column is the last segment alone.
+
+| PDE | model | 300 | 1000 | 3000 | 10000 | slope | 3k->10k |
+|---|---|---|---|---|---|---|---|
+| heat | FNO | 1.57e-3 | 7.42e-4 | 5.30e-4 | 4.15e-4 | -0.37 | -0.20 |
+| heat | DeepONet | 7.85e-2 | 2.31e-2 | 5.25e-3 | 2.15e-3 | -1.06 | -0.74 |
+| heat | U-Net | 3.02e-3 | 1.18e-3 | 6.40e-4 | 4.80e-4 | -0.53 | -0.24 |
+| burgers_viscous | FNO | 4.10e-3 | 1.38e-3 | 8.64e-4 | 7.02e-4 | -0.50 | -0.17 |
+| burgers_viscous | DeepONet | 1.32e-1 | 1.01e-1 | 4.08e-2 | 1.18e-2 | -0.70 | -1.03 |
+| burgers_viscous | U-Net | 1.86e-2 | 3.91e-3 | 1.65e-3 | 9.74e-4 | -0.84 | -0.44 |
+| burgers_inviscid | FNO | 1.09e-1 | 5.13e-2 | 3.04e-2 | 2.19e-2 | -0.46 | -0.27 |
+| burgers_inviscid | DeepONet | 3.62e-1 | 2.91e-1 | 2.41e-1 | 1.60e-1 | -0.23 | -0.34 |
+| burgers_inviscid | U-Net | 8.86e-2 | 6.84e-2 | 3.12e-2 | 1.15e-2 | -0.60 | -0.83 |
+| kdv | FNO | 1.08e-2 | 2.38e-3 | 1.55e-3 | 1.29e-3 | -0.59 | -0.15 |
+| kdv | DeepONet | 3.39e-1 | 1.74e-1 | 1.14e-1 | 2.47e-2 | -0.71 | -1.27 |
+| kdv | U-Net | 4.21e-2 | 2.16e-2 | 3.09e-3 | 1.62e-3 | -1.01 | -0.54 |
+
+- FNO is the most data-efficient. With 300 samples it is within 4-8x of its own 10000-sample
+  error, and from 3000 to 10000 it gains only 15-27% (slopes -0.15 to -0.27). It is close to
+  its floor at this budget, so more data buys little.
+- DeepONet is the most data-hungry and is not levelling off: its last segment is the steepest
+  of the three models on heat, viscous Burgers and KdV (-0.74 to -1.27); on inviscid Burgers
+  it steepens too (-0.23 overall, -0.34 last), though less than U-Net. It is the worst model
+  at every size. This experiment cannot tell whether it would catch up with much more data.
+- On the smooth and dispersive PDEs U-Net is behind FNO at every size (1.9-4.5x at 300,
+  1.2-1.4x at 10000). Inviscid Burgers has no stable ranking: U-Net is ahead at 300
+  (8.9e-2 vs 1.1e-1), FNO at 1000 (5.1e-2 vs 6.8e-2), the two are level at 3000
+  (3.0e-2 vs 3.1e-2), and U-Net is 1.9x ahead at 10000. The core result that U-Net wins on
+  shocks is clear only at the full 10000 samples.
+- KdV U-Net improves 7x from 1000 to 3000 samples, the largest single step in the table.
+- Inviscid Burgers by family: the smooth GRF half is harder than the step-function half
+  for all models at every size (FNO 2.7e-2 vs 1.7e-2 at 10000). A guess, not tested: GRF
+  fields steepen into shocks at positions that depend on the whole field, while steps
+  start sharp and move at speeds set by the jump values alone.
