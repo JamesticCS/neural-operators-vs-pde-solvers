@@ -47,6 +47,27 @@ def load(name: str):
     return json.loads(path.read_text()) if path.exists() else None
 
 
+def load_tiers(name: str, key: str | None = None):
+    """Core result merged with its next-tier counterpart (<name>_next), PDE by PDE."""
+    core, nxt = load(name), load(f"{name}_next")
+    if not core:
+        return None
+    if nxt:
+        if key:
+            core[key] = {**core[key], **nxt[key]}
+        else:
+            core = {**core, **nxt}
+    return core
+
+
+def label_edges(axes, ncols, ylabel, xlabel):
+    for ax in axes[::ncols]:
+        ax.set_ylabel(ylabel)
+    visible = [ax for ax in axes if ax.get_visible()]
+    for ax in visible[-ncols:]:
+        ax.set_xlabel(xlabel)
+
+
 def save(fig, name: str) -> None:
     OUT.mkdir(exist_ok=True)
     for ext in ("pdf", "png"):
@@ -61,7 +82,7 @@ def legend_row(fig, models=MODELS):
 
 
 def e1_heatmap():
-    r = load("e1_accuracy")
+    r = load_tiers("e1_accuracy", "pdes")
     if not r:
         return
     pdes = list(r["pdes"])
@@ -88,11 +109,16 @@ def e1_heatmap():
         for s in ax.spines.values():
             s.set_visible(False)
     axes[0].set_yticks(range(len(pdes)), [PDE_LABELS.get(p, p) for p in pdes])
+    nxt = [i for i, p in enumerate(pdes) if p in ("allen_cahn", "nls")]
+    if nxt:  # next tier below a rule
+        for ax in axes:
+            ax.axhline(nxt[0] - 0.5, color=INK, linewidth=1.0)
     cb = fig.colorbar(im, ax=axes, shrink=0.8, pad=0.01)
     cb.set_label("median relative $L^2$ error (mean over seeds)")
     cb.outline.set_visible(False)
     fig.suptitle("E1  Test error by initial-condition smoothness (GRF exponent $\\alpha$ bins; KdV: soliton speed)",
                  y=1.02, color=INK)
+    fig.text(0.5, -0.04, "Rows below the rule: next tier (Allen-Cahn, focusing NLS).", ha="center", color=INK2, fontsize=7.5)
     save(fig, "e1_accuracy_heatmap")
 
 
@@ -105,12 +131,12 @@ def small_multiples(pdes, ncols=3, w=3.1, h=2.3):
 
 
 def e3_resolution():
-    r = load("e3_resolution")
+    r = load_tiers("e3_resolution", "pdes")
     if not r:
         return
     ns = r["resolutions"]
     pdes = list(r["pdes"])
-    fig, axes = small_multiples(pdes)
+    fig, axes = small_multiples(pdes, ncols=4, w=2.6)
     for ax, p in zip(axes, pdes):
         for m in MODELS:
             if m not in r["pdes"][p]:
@@ -125,10 +151,7 @@ def e3_resolution():
         ax.set_yscale("log")
         ax.set_xticks(ns, [str(n) for n in ns])
         ax.set_title(PDE_LABELS.get(p, p), color=INK)
-    for ax in axes[::3]:
-        ax.set_ylabel("mean relative $L^2$ error")
-    for ax in axes[-3:]:
-        ax.set_xlabel("test grid $n$ (trained at 128)")
+    label_edges(axes, 4, "mean relative $L^2$ error", "test grid $n$ (trained at 128)")
     legend_row(fig)
     fig.text(0.5, -0.02, "DeepONet and U-Net resample input to 128 and output back to n; band = min-max over seeds.",
              ha="center", color=INK2, fontsize=7.5)
@@ -137,11 +160,11 @@ def e3_resolution():
 
 
 def e7_spectral():
-    r = load("e7_spectral")
+    r = load_tiers("e7_spectral")
     if not r:
         return
     pdes = list(r)
-    fig, axes = small_multiples(pdes)
+    fig, axes = small_multiples(pdes, ncols=4, w=2.6)
     for ax, p in zip(axes, pdes):
         true = np.array(r[p]["true"])
         k = np.arange(len(true))
@@ -153,10 +176,7 @@ def e7_spectral():
         ax.set_yscale("log")
         ax.set_ylim(bottom=max(1e-8, ax.get_ylim()[0]))
         ax.set_title(PDE_LABELS.get(p, p), color=INK)
-    for ax in axes[::3]:
-        ax.set_ylabel("amplitude / total norm")
-    for ax in axes[-3:]:
-        ax.set_xlabel("wavenumber $k$ (dotted: FNO's 16 modes)")
+    label_edges(axes, 4, "amplitude / total norm", "wavenumber $k$ (dotted: FNO's 16 modes)")
     handles = [plt.Line2D([], [], color=INK2, linestyle="--", label="true solution")] + \
               [plt.Line2D([], [], color=COLORS[m], label=f"{LABELS[m]} error") for m in MODELS]
     fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, 1.0))
@@ -165,12 +185,14 @@ def e7_spectral():
 
 
 def e4_table():
-    r = load("e4_physics")
+    r = load_tiers("e4_physics")
     if not r:
         return
     names = {"mean_drift": "mean drift", "norm_drift": "$L^2$-norm drift", "overshoot": "overshoot",
              "overshoot_share_1pct": "share overshooting >1%", "tv_excess": "TV excess",
-             "tv_increase_share": "share with TV increase"}
+             "tv_increase_share": "share with TV increase", "energy_error": "energy error",
+             "energy_increase_share": "share with energy increase", "mass_drift": "mass drift",
+             "hamiltonian_drift": "Hamiltonian drift"}
     lines = ["# E4 physical consistency (test set, n = 128, mean over samples, mean over seeds)", "",
              "| PDE | metric | exact | " + " | ".join(LABELS[m] for m in MODELS) + " |",
              "|---|---|---|" + "---|" * len(MODELS)]
@@ -264,7 +286,224 @@ def wave_loss_table():
     print("figures/wave_loss.md")
 
 
-FIGURES = [core_table, e1_heatmap, e3_resolution, e4_table, e7_spectral, fno_modes, wave_loss_table]
+def summary_table(name: str, title: str):
+    r = load(name)
+    if not r:
+        return
+    s = r["summary"]
+    pdes = list(dict.fromkeys(k.split("/")[0] for k in s))
+    lines = [f"# {title}: mean over seeds of the per-run mean ± seed std", "",
+             "| PDE | " + " | ".join(LABELS[m] for m in MODELS) + " |", "|---|" + "---|" * len(MODELS)]
+    for p in pdes:
+        cells = []
+        for m in MODELS:
+            c = s.get(f"{p}/{m}")
+            cells.append(f"{c['mean']:.2e} ({c['seeds']} seeds, ±{c['seed_std']:.0e})" if c else "-")
+        lines.append(f"| {PDE_LABELS.get(p, p)} | " + " | ".join(cells) + " |")
+    OUT.mkdir(exist_ok=True)
+    (OUT / f"{name}_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"figures/{name}_table.md")
+
+
+def next_table():
+    summary_table("next", "Next tier test error (relative L2, n = 128)")
+
+
+def hard_table():
+    summary_table("hard", "Hard tier test error (relative L2 at 64; KS and Gray-Scott: one step)")
+
+
+def _curve(entries):
+    """Mean over seeds of per-seed median error curves (non-finite values kept as NaN)."""
+    c = np.array([np.asarray(e["error_curve_median"], float) for e in entries])
+    c[~np.isfinite(c)] = np.nan
+    return np.nanmean(c, axis=0) if len(c) > 1 else c[0]
+
+
+def _vpt(v):
+    return v["mean"] if isinstance(v, dict) else float(v)
+
+
+SOLVER_STYLES = ("-", "--", ":")
+BASELINE_STYLE = {"solver_n32": "-", "solver_n64": "-", "solver_n64_dt0.25": "--", "solver_n128": "--",
+                  "persistence": ":"}
+
+
+def e5_rollouts():
+    r = load("e5_rollout")
+    if not r:
+        return
+    ks, gs = r["ks"], r["gray_scott"]
+    lam = r.get("ks_lyapunov_exponent", 0.048)
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 2.9), gridspec_kw={"width_ratios": [1.0, 1.15, 1.15]})
+
+    ax = axes[0]
+    rows = []
+    for m in sorted(MODELS, key=lambda m: -ks[m]["vpt_median"]["mean"]):
+        rows.append((LABELS[m], ks[m]["vpt_median"], ks[m]["chaos_floor_vpt_median"], COLORS[m], MARKERS[m]))
+    names = {"solver_n32": "solver, 32 points", "solver_n64_dt0.25": "solver, 64 pts, dt 0.25", "persistence": "persistence"}
+    base = [(names.get(k, k), _vpt(v["vpt_median"])) for k, v in ks["baselines"].items()]
+    y = 0
+    for label, v, floor, c, mk in rows:
+        ax.plot([v["min"], v["max"]], [y, y], color=c, linewidth=1.2)
+        ax.plot(v["mean"], y, marker=mk, color=c, markersize=6, linestyle="none")
+        ax.plot(floor["mean"], y, marker=mk, markerfacecolor="white", markeredgecolor=c, markersize=6, linestyle="none")
+        ax.text(-3, y, label, ha="right", va="center", fontsize=8)
+        y += 1
+    for label, v in sorted(base, key=lambda b: -b[1]):
+        ax.plot(v, y, marker="D", color=INK, markersize=5, linestyle="none")
+        ax.text(-3, y, label, ha="right", va="center", fontsize=8)
+        y += 1
+    ax.set_yticks([])
+    ax.set_ylim(y - 0.5, -0.5)
+    ax.set_xlim(0, max([b[1] for b in base] + [rw[2]["max"] for rw in rows]) * 1.08)
+    ax.set_xlabel(f"valid prediction time (1 Lyapunov time = {1 / lam:.0f})")
+    ax.set_title("KS: time until error > 0.4", color=INK)
+    ax.grid(axis="y", visible=False)
+
+    def curves(ax, d, baselines, title, ylab):
+        t = np.arange(len(d["fno"]["per_seed"][0]["error_curve_median"])) * d["dt_save"]
+        for m in MODELS:
+            ax.plot(t[1:], _curve(d[m]["per_seed"])[1:], color=COLORS[m])  # t = 0 has zero error
+        for k, v in baselines.items():
+            ls = BASELINE_STYLE[k]
+            ax.plot(t[1 : len(v["error_curve_median"])], np.asarray(v["error_curve_median"], float)[1:], color=INK,
+                    linestyle=ls, linewidth=1.1)
+        ax.set_yscale("log")
+        ax.set_title(title, color=INK)
+        ax.set_xlabel("time")
+        if ylab:
+            ax.set_ylabel(ylab)
+
+    curves(axes[1], ks, ks["baselines"], "KS: rollout error", "median relative $L^2$ error")
+    axes[1].axhline(r.get("vpt_threshold", 0.4), color=AXIS, linestyle=":", linewidth=0.8)
+    curves(axes[2], gs, gs["baselines"], "Gray-Scott: rollout error (DeepONet blows up)", None)
+    axes[2].set_ylim(top=10)
+    handles = [plt.Line2D([], [], color=COLORS[m], marker=MARKERS[m], label=LABELS[m]) for m in MODELS] + \
+              [plt.Line2D([], [], color="#999999", marker="o", markerfacecolor="white", linestyle="none",
+                          label="chaos floor (hollow)")] + \
+              [plt.Line2D([], [], color=INK, linestyle=ls, label=lab) for ls, lab in
+               zip(SOLVER_STYLES, ("coarse solver (KS 32 pts / GS 64$^2$)", "solver (KS 64 pts dt 0.25 / GS 128$^2$)",
+                                   "persistence"))]
+    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "e5_rollouts")
+
+
+def e6_data_efficiency():
+    r = load("e6_data_efficiency")
+    if not r:
+        return
+    ns = r["sizes"]
+    pdes = list(r["pdes"])
+    fig, axes = small_multiples(pdes, ncols=4, w=2.6, h=2.4)
+    for ax, p in zip(axes, pdes):
+        for m in MODELS:
+            e = r["pdes"][p][m]["error"]
+            y = [e[str(n)]["mean"] for n in ns]
+            ax.fill_between(ns, [e[str(n)]["min"] for n in ns], [e[str(n)]["max"] for n in ns],
+                            color=COLORS[m], alpha=0.15, linewidth=0)
+            ax.plot(ns, y, color=COLORS[m], marker=MARKERS[m])
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_xticks(ns, ["300", "1k", "3k", "10k"])
+        ax.minorticks_off()
+        ax.set_title(PDE_LABELS.get(p, p), color=INK)
+    label_edges(axes, 4, "mean relative $L^2$ error", "training samples")
+    legend_row(fig)
+    fig.text(0.5, -0.04, "Same number of optimizer steps at every size; band = min-max over 3 seeds; "
+             "10k = core runs (seeds 0-2).", ha="center", color=INK2, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "e6_data_efficiency")
+
+
+def darcy_resolution():
+    r = load("darcy_resolution")
+    if not r:
+        return
+    ns = r["resolutions"]
+    fig, ax = plt.subplots(figsize=(3.4, 2.6))
+    for m in MODELS:
+        c = r["models"][m]
+        ax.fill_between(ns, [c[str(n)]["min"] for n in ns], [c[str(n)]["max"] for n in ns], color=COLORS[m],
+                        alpha=0.15, linewidth=0)
+        ax.plot(ns, [c[str(n)]["mean"] for n in ns], color=COLORS[m], marker=MARKERS[m], label=LABELS[m])
+    ax.axvline(64, color=AXIS, linewidth=0.8, linestyle=":")
+    ax.set_xscale("log", base=2)
+    ax.set_yscale("log")
+    ax.set_xticks(ns, [f"{n}$^2$" for n in ns])
+    ax.minorticks_off()
+    ax.set_xlabel("test grid (trained at 64$^2$)")
+    ax.set_ylabel("mean relative $L^2$ error")
+    ax.set_title("Darcy 2D across test grids", color=INK)
+    ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))
+    save(fig, "darcy_resolution")
+
+
+E2_REGIMES = {"throughput": ("200 queries at once", "solver on all cores; surrogate batch 200"),
+              "latency": ("one query at a time", "solver on 1 thread; surrogate batch 1")}
+
+
+def e2_pareto():
+    r = load("e2_timing")
+    if not r:
+        return
+    pdes = list(r["pdes"])
+    for regime, (what, how) in E2_REGIMES.items():
+        fig, axes = small_multiples(pdes, ncols=3, w=3.0, h=2.4)
+        for ax, p in zip(axes, pdes):
+            d = r["pdes"][p]
+            sol = d["solver"]
+            ax.plot([s[regime] for s in sol], [max(s["error"], 1e-8) for s in sol], color=INK, marker="D",
+                    markersize=4, linewidth=1.0)
+            for s in (sol[0], sol[-1]):
+                ax.annotate(str(s["n"]), (s[regime], max(s["error"], 1e-8)), textcoords="offset points",
+                            xytext=(4, 3), fontsize=6.5, color=INK2)
+            for m in MODELS:
+                if m not in d["surrogates"]:
+                    continue
+                sm = d["surrogates"][m]
+                t = sm["times"]
+                if "cuda" in t:
+                    ax.plot(t["cuda"][regime], sm["error_mean"], marker=MARKERS[m], color=COLORS[m], markersize=6,
+                            linestyle="none")
+                ax.plot(t["cpu"][regime], sm["error_mean"], marker=MARKERS[m], markerfacecolor="white",
+                        markeredgecolor=COLORS[m], markersize=6, linestyle="none")
+            ax.set_xscale("log")
+            ax.set_yscale("log")
+            ax.set_title(PDE_LABELS.get(p, p), color=INK)
+        label_edges(axes, 3, "mean relative $L^2$ error", "seconds per query")
+        handles = [plt.Line2D([], [], color=INK, marker="D", markersize=4, label="classical solver (grid n labelled)")] + \
+                  [plt.Line2D([], [], color=COLORS[m], marker=MARKERS[m], linestyle="none", label=f"{LABELS[m]} GPU")
+                   for m in MODELS] + \
+                  [plt.Line2D([], [], color="#999999", marker="o", markerfacecolor="white", linestyle="none",
+                              label="hollow: same model on CPU")]
+        fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
+        fig.text(0.5, -0.03, f"E2 speed vs accuracy, {what} ({how}). Lower left is better.", ha="center",
+                 color=INK2, fontsize=7.5)
+        fig.tight_layout()
+        save(fig, f"e2_pareto_{regime}")
+    lines = ["# E2 break-even: queries needed before data generation + training pay off", "",
+             "GPU surrogate against the cheapest solver grid that is at least as accurate. "
+             "Offline cost = train + val data generation + training (seed 0). '-' = surrogate not faster.", "",
+             "| PDE | model | error | offline (s) | matched solver n | queries, one at a time | queries, batched |",
+             "|---|---|---|---|---|---|---|"]
+    for p in pdes:
+        for m in MODELS:
+            sm = r["pdes"][p]["surrogates"].get(m)
+            if not sm or not sm.get("break_even"):
+                continue
+            be = sm["break_even"]
+            q = {k: (f"{v['queries']:.3g}" if v.get("queries") else "-") for k, v in be.items()}
+            n = be["throughput"].get("matched_solver_n") or "-"
+            lines.append(f"| {PDE_LABELS.get(p, p)} | {LABELS[m]} | {sm['error_mean']:.2e} | "
+                         f"{sm['offline']['total']:.0f} | {n} | {q['latency']} | {q['throughput']} |")
+    (OUT / "e2_break_even.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("figures/e2_break_even.md")
+
+
+FIGURES = [core_table, next_table, hard_table, e1_heatmap, e2_pareto, e3_resolution, e4_table, e5_rollouts,
+           e6_data_efficiency, e7_spectral, darcy_resolution, fno_modes, wave_loss_table]
 
 if __name__ == "__main__":
     only = set(sys.argv[1:])

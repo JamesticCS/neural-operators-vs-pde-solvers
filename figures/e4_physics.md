@@ -23,3 +23,8 @@
 | Advection | $L^2$-norm drift | 0.0e+00 | 1.05e-03 | 2.04e-03 | 1.81e-04 |
 | Advection | overshoot | 1.9e-03 | 1.88e-03 | 1.88e-03 | 1.60e-03 |
 | Advection | share overshooting >1% | 3.8e-02 | 4.00e-02 | 4.22e-02 | 2.44e-02 |
+| Allen-Cahn | overshoot | 0.0e+00 | 0.00e+00 | 1.93e-06 | 0.00e+00 |
+| Allen-Cahn | energy error | 0.0e+00 | 1.95e-04 | 2.73e-03 | 2.05e-04 |
+| Allen-Cahn | share with energy increase | 0.0e+00 | 0.00e+00 | 0.00e+00 | 0.00e+00 |
+| NLS | mass drift | 0.0e+00 | 1.61e-02 | 1.71e-01 | 3.29e-03 |
+| NLS | Hamiltonian drift | 0.0e+00 | 5.64e-02 | 1.60e-01 | 3.43e-02 |
