@@ -203,7 +203,7 @@ def e4_table():
             cells = [f"{e['models'][m][key]['mean']['mean']:.2e}" if key in e["models"].get(m, {}) else "-" for m in MODELS]
             lines.append(f"| {PDE_LABELS.get(p, p)} | {label} | {e['reference'][key]:.1e} | " + " | ".join(cells) + " |")
     OUT.mkdir(exist_ok=True)
-    (OUT / "e4_physics.md").write_text("\n".join(lines) + "\n")
+    (OUT / "e4_physics.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("figures/e4_physics.md")
 
 
@@ -230,7 +230,7 @@ def core_table():
               "The data are band-limited to k <= 63, so 64 modes contain these linear solution operators exactly, "
               "and only FNO was given a capacity sweep."]
     OUT.mkdir(exist_ok=True)
-    (OUT / "core_table.md").write_text("\n".join(lines) + "\n")
+    (OUT / "core_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("figures/core_table.md")
 
 
@@ -282,7 +282,7 @@ def wave_loss_table():
             cells = [f"{s[k]['mean']:.2e} ± {s[k]['std']:.0e}" for k in ("flat", "ch0", "ch1")]
             lines.append(f"| {LABELS[m]} | {loss} | " + " | ".join(cells) + " |")
     OUT.mkdir(exist_ok=True)
-    (OUT / "wave_loss.md").write_text("\n".join(lines) + "\n")
+    (OUT / "wave_loss.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("figures/wave_loss.md")
 
 
