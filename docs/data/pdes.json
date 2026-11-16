@@ -1,0 +1,235 @@
+{
+ "grids": [
+  64,
+  128,
+  256,
+  512,
+  1024
+ ],
+ "n_ic": 1024,
+ "n_model": 128,
+ "samples": 24,
+ "pdes": {
+  "heat": {
+   "label": "Heat",
+   "L": 1.0,
+   "T": 0.2,
+   "channels": [
+    "u"
+   ],
+   "representation": "point",
+   "n_ref": 128,
+   "description": "u_t = nu u_xx; exact spectral",
+   "solver": {
+    "64": {
+     "nu": 0.01
+    },
+    "128": {
+     "nu": 0.01
+    },
+    "256": {
+     "nu": 0.01
+    },
+    "512": {
+     "nu": 0.01
+    },
+    "1024": {
+     "nu": 0.01
+    }
+   },
+   "families": null,
+   "onnx_vs_torch_max_abs": 4.470348358154297e-08
+  },
+  "burgers_viscous": {
+   "label": "Burgers (viscous)",
+   "L": 1.0,
+   "T": 0.2,
+   "channels": [
+    "u"
+   ],
+   "representation": "point",
+   "n_ref": 1024,
+   "description": "u_t + (u^2/2)_x = nu u_xx; ETDRK4 pseudo-spectral",
+   "solver": {
+    "64": {
+     "nu": 0.01,
+     "dt": 0.0032
+    },
+    "128": {
+     "nu": 0.01,
+     "dt": 0.0016
+    },
+    "256": {
+     "nu": 0.01,
+     "dt": 0.0008
+    },
+    "512": {
+     "nu": 0.01,
+     "dt": 0.0004
+    },
+    "1024": {
+     "nu": 0.01,
+     "dt": 0.0002
+    }
+   },
+   "families": null,
+   "onnx_vs_torch_max_abs": 4.470348358154297e-08
+  },
+  "burgers_inviscid": {
+   "label": "Burgers (inviscid, shocks)",
+   "L": 1.0,
+   "T": 0.2,
+   "channels": [
+    "u"
+   ],
+   "representation": "cell",
+   "n_ref": 128,
+   "description": "u_t + (u^2/2)_x = 0; exact entropy solution (Hopf-Lax) as truth, finite volume (MUSCL/Godunov) as the classical solver",
+   "solver": {
+    "64": {
+     "scheme": 1,
+     "cfl": 0.45
+    },
+    "128": {
+     "scheme": 1,
+     "cfl": 0.45
+    },
+    "256": {
+     "scheme": 1,
+     "cfl": 0.45
+    },
+    "512": {
+     "scheme": 1,
+     "cfl": 0.45
+    },
+    "1024": {
+     "scheme": 1,
+     "cfl": 0.45
+    }
+   },
+   "families": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "onnx_vs_torch_max_abs": 2.682209014892578e-07
+  },
+  "kdv": {
+   "label": "KdV (solitons)",
+   "L": 30.0,
+   "T": 3.0,
+   "channels": [
+    "u"
+   ],
+   "representation": "point",
+   "n_ref": 512,
+   "description": "u_t + 6 u u_x + u_xxx = 0; ETDRK4; random 3-soliton superpositions",
+   "solver": {
+    "64": {
+     "dt": 0.008
+    },
+    "128": {
+     "dt": 0.004
+    },
+    "256": {
+     "dt": 0.002
+    },
+    "512": {
+     "dt": 0.001
+    },
+    "1024": {
+     "dt": 0.0005
+    }
+   },
+   "families": null,
+   "onnx_vs_torch_max_abs": 8.940696716308594e-08
+  },
+  "allen_cahn": {
+   "label": "Allen-Cahn (fronts)",
+   "L": 1.0,
+   "T": 2.0,
+   "channels": [
+    "u"
+   ],
+   "representation": "point",
+   "n_ref": 1024,
+   "description": "u_t = eps^2 u_xx + u - u^3; smooth data sharpen into fronts of width ~sqrt2 eps; ETDRK4",
+   "solver": {
+    "64": {
+     "eps": 0.025,
+     "dt": 0.001
+    },
+    "128": {
+     "eps": 0.025,
+     "dt": 0.001
+    },
+    "256": {
+     "eps": 0.025,
+     "dt": 0.001
+    },
+    "512": {
+     "eps": 0.025,
+     "dt": 0.001
+    },
+    "1024": {
+     "eps": 0.025,
+     "dt": 0.001
+    }
+   },
+   "families": null,
+   "onnx_vs_torch_max_abs": 2.384185791015625e-07
+  },
+  "nls": {
+   "label": "Focusing NLS",
+   "L": 20.0,
+   "T": 2.0,
+   "channels": [
+    "re",
+    "im"
+   ],
+   "representation": "point",
+   "n_ref": 1024,
+   "description": "i psi_t + psi_xx / 2 + |psi|^2 psi = 0 (focusing), psi = re + i im; Strang split-step Fourier",
+   "solver": {
+    "64": {
+     "dt": 0.0032
+    },
+    "128": {
+     "dt": 0.0016
+    },
+    "256": {
+     "dt": 0.0008
+    },
+    "512": {
+     "dt": 0.0004
+    },
+    "1024": {
+     "dt": 0.0002
+    }
+   },
+   "families": null,
+   "onnx_vs_torch_max_abs": 4.172325134277344e-07
+  }
+ }
+}
