@@ -26,7 +26,8 @@ questions a bug would fail:
 
 **Outcome.**
 - 1, 2, 4: pass. Largest seed spread is U-Net on advection (one seed at 1.4% against
-  0.6% for the others); reported per seed.
+  0.6% for the others); reported per seed. [2026-11-15: with all 5 seeds, two of five sit at
+  1.47% and three at 0.67-0.68%, so the spread is bimodal, not one outlier.]
 - 3: 15 of 18 pass, DeepONet on all six PDEs, so its test errors are a generalisation
   result, not a bug. The three misses were followed up (`experiments/gate_followup.py`,
   `results/gate_followup.txt`, settings used only for this diagnosis):
@@ -417,7 +418,8 @@ of its own warning). Test sets of all eleven PDEs (KS and Gray-Scott: one-step p
   fractions, however good the indicator.
 - *The ensemble mean is itself more accurate* than one model: lower error than seed 0 in 31
   of 33 cells, by up to 2.2x (DeepONet gains most, e.g. heat 2.2e-3 -> 1.0e-3). The
-  exceptions are U-Net on advection, where one bad seed (1.4%) pulls the mean above seed 0,
+  exceptions are U-Net on advection, where two of the five seeds sit at 1.47% (the others at
+  0.67-0.68%) and pull the ensemble mean above seed 0,
   and U-Net on Gray-Scott, where seed 0 is the best of the five. This costs 5x the training
   and 5x the inference.
 - Semigroup consistency (comparing one T-step with two T/2-steps) was the other planned
