@@ -422,3 +422,63 @@ of its own warning). Test sets of all eleven PDEs (KS and Gray-Scott: one-step p
   and 5x the inference.
 - Semigroup consistency (comparing one T-step with two T/2-steps) was the other planned
   indicator. It needs models for T/2, which were not trained; not run.
+
+## E2: cost at matched accuracy (about 9 minutes on an idle machine)
+
+experiments/e2_timing.py, results/e2_timing.json, figures/e2_pareto_*.png,
+figures/e2_break_even.md. 200 test queries per PDE (every 5th 1D test sample, all 200 Darcy
+samples). Solver grids from 64 (Darcy 32) to the data reference grid. One query at a time:
+solver on 1 thread vs the surrogate at batch 1 on the GPU (transfers included). Batched: 200
+queries, solver on all cores vs surrogate batch 200. Each PDE started with system CPU at 2-8%.
+RTX 3050 Ti Laptop GPU, 12-core / 16-thread CPU.
+
+- *Linear PDEs (advection, heat, wave):* the solvers are exact spectral multipliers, at
+  machine precision from n = 128 in 1-14 microseconds per query. The surrogates are slower
+  (4-60 us batched) and 1e10 times or more less accurate. No break-even exists.
+- *Nonlinear 1D, batched:* FNO and U-Net are 1.3-6.7x faster than the cheapest solver grid
+  that is at least as accurate. DeepONet shows 1.2-32x, but only because its error is so
+  large that a coarse grid matches it. Allen-Cahn is the outlier, at 19-142x: its solver
+  needs n = 128 (1.1 ms) to beat the surrogates' 5e-4, and n = 64 has 4e-3 error. Break-even,
+  counting data generation and training, is 0.6-0.8 million queries for Allen-Cahn and
+  4-51 million elsewhere (2 billion for DeepONet on inviscid Burgers).
+- *One query at a time:* a GPU surrogate call takes about 2 ms, dominated by launch and
+  transfer overhead, so a 1-thread solver answers faster on most PDEs. The surrogate wins
+  on Allen-Cahn (3.0-5.8x), on Darcy (FNO 2.2x, U-Net 5.8x) and, marginally, for DeepONet on
+  KdV and NLS (1.1-1.2x). Break-even there is 0.08-0.14 million queries (Allen-Cahn) and
+  0.8-1.3 million (Darcy).
+- *Darcy:* offline cost is dominated by data generation (8,700 of 9,500 s, the 512^2
+  reference solves). The 32^2 solver reaches 1.18% error (scored on the 32^2 truth) at
+  0.21 ms batched; FNO reaches 1.16% at 0.47 ms. So batched, FNO's "match" is the 64^2 grid
+  only because of a 2% difference in error.
+- *Caveats:* solver grids are powers of two, each with its solver's fixed time-step rule.
+  A solver tuned per accuracy target (an intermediate grid, a larger step) would sit lower
+  on the curve than these points, so the speedups above are upper bounds. Surrogate timing
+  uses seed 0 only. GPU and CPU are both laptop parts.
+
+## Contribution 3: hybrid surrogate + solver (2026-11-15)
+
+experiments/c3_hybrid.py, results/c3_hybrid.json, figures/c3_hybrid.png. The 5-seed
+ensemble answers every query. The queries with the highest seed spread (C2) go to the
+solver, on the cheapest E2 grid that is at least 10x more accurate than the ensemble (the
+finest grid if none is). Cost per query = 5 surrogate evaluations + the flagged share of a
+solver call (batched timings from E2); errors on the same 200 queries.
+
+- *The indicator does its job.* With 10% of queries flagged it achieves a median 92% (range
+  65-99%) of the error reduction that flagging by the true error would, against about 30%
+  for random flagging (10-59%). Weakest: U-Net on Darcy (65%) and on inviscid Burgers (73%), FNO on
+  Darcy (79%).
+- *The hybrid rarely beats the solver alone.* Some solver grid is both cheaper and more
+  accurate than every hybrid point on the linear PDEs, viscous Burgers, Darcy (FNO, U-Net)
+  and DeepONet on inviscid Burgers. On Darcy the 5-model ensemble alone costs 2.4-2.8 ms per query, more than the 64^2
+  solver (1.5 ms), which is also more accurate. On Darcy and viscous Burgers a single
+  surrogate is not beaten; the 5-model ensemble needed for the indicator is.
+- *Where it works:* Allen-Cahn, all three models, every flagged share up to 50%. Example: the
+  FNO ensemble with 20% flagged reaches 2.0e-4 error at 0.31x the cost of the 128 grid,
+  where the only cheaper solver grid (64) has 3.9e-3. Partly also KdV, NLS and inviscid
+  Burgers, at some flagged shares.
+- *Bound from C2:* errors are spread over many samples, so flagging 10% removes about a
+  third of the ensemble's error at most. The hybrid moves along a curve between the
+  surrogate and a solver grid; it does not jump below the solver's own curve.
+- *Caveat:* the solver curve here has only power-of-two grids. Where the hybrid is
+  undominated it fills a gap between two grids, and a solver with an intermediate setting
+  might fill the same gap. Not tested.
