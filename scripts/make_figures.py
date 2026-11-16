@@ -479,7 +479,7 @@ def e2_pareto():
                   [plt.Line2D([], [], color="#999999", marker="o", markerfacecolor="white", linestyle="none",
                               label="hollow: same model on CPU")]
         fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
-        fig.text(0.5, -0.03, f"E2 speed vs accuracy, {what} ({how}). Lower left is better.", ha="center",
+        fig.text(0.5, -0.03, f"E2 speed vs accuracy, {what} ({how}). Lower left is better; errors below 1e-8 drawn at 1e-8.", ha="center",
                  color=INK2, fontsize=7.5)
         fig.tight_layout()
         save(fig, f"e2_pareto_{regime}")
@@ -581,9 +581,50 @@ def c2_indicator():
     print("figures/c2_indicator.md")
 
 
+C3_PANELS = ("burgers_viscous", "kdv", "allen_cahn", "darcy")
+FLAG_STYLE = {"error_indicator": ("-", "flag by seed spread"), "error_random": ("--", "flag at random"),
+              "error_oracle": (":", "flag by true error (oracle)")}
+
+
+def c3_hybrid():
+    r = load("c3_hybrid")
+    if not r:
+        return
+    F = r["fractions"]
+    fig, axes = plt.subplots(1, len(C3_PANELS), figsize=(10.4, 2.7))
+    for ax, p in zip(axes, C3_PANELS):
+        d = r["pdes"][p]
+        v = d["models"]["fno"]
+        for key, (ls, _) in FLAG_STYLE.items():
+            ax.plot(v["cost"], v[key], color=COLORS["fno"], linestyle=ls, linewidth=1.4,
+                    marker=MARKERS["fno"] if key == "error_indicator" else None, markersize=3)
+        for f, c, e in zip(F, v["cost"], v["error_indicator"]):
+            if f in (0.1, 0.5):
+                ax.annotate(f"{int(100 * f)}%", (c, e), textcoords="offset points", xytext=(4, 3), fontsize=6.5,
+                            color=INK2)
+        g = d["solver_grids"]
+        ax.plot([x["throughput"] for x in g], [max(x["error"], 1e-8) for x in g], color=INK, marker="D",
+                markersize=3.5, linewidth=0.8)
+        for x in g:
+            ax.annotate(str(x["n"]), (x["throughput"], max(x["error"], 1e-8)), textcoords="offset points",
+                        xytext=(3, -8), fontsize=6, color=INK2)
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_title(PDE_LABELS[p], color=INK)
+        ax.set_xlabel("seconds per query (batched)")
+    axes[0].set_ylabel("mean relative $L^2$ error")
+    handles = [plt.Line2D([], [], color=COLORS["fno"], linestyle=ls, label=lab) for ls, lab in FLAG_STYLE.values()] + \
+              [plt.Line2D([], [], color=INK, marker="D", markersize=3.5, label="solver alone (grid size)")]
+    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
+    fig.text(0.5, -0.04, "FNO 5-seed ensemble; flagged queries go to the solver. Lines run from 0% to 100% flagged; "
+             "labels mark 10% and 50%. Errors below 1e-8 drawn at 1e-8.", ha="center", color=INK2, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "c3_hybrid")
+
+
 FIGURES = [core_table, next_table, hard_table, e1_heatmap, e2_pareto, e3_resolution, e4_table, e5_rollouts,
            e6_data_efficiency, e7_spectral, darcy_resolution, fno_modes, wave_loss_table, c1_conservative,
-           c2_indicator]
+           c2_indicator, c3_hybrid]
 
 if __name__ == "__main__":
     only = set(sys.argv[1:])

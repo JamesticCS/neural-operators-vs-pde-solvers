@@ -1,0 +1,1453 @@
+{
+ "meta": {
+  "cpu": 16,
+  "torch_threads": 12,
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "duration_seconds": 542
+ },
+ "pdes": {
+  "advection": {
+   "solver": [
+    {
+     "n": 64,
+     "error": 0.016246055802278468,
+     "latency": 1.2199991033412516e-06,
+     "throughput": 1.0770000517368317e-06,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 4.0941560269768214e-16,
+     "latency": 2.039999526459724e-06,
+     "throughput": 1.2240000069141388e-06,
+     "compared_at": 128
+    },
+    {
+     "n": 256,
+     "error": 3.98566417853393e-16,
+     "latency": 9.205000242218376e-06,
+     "throughput": 1.386499934596941e-06,
+     "compared_at": 128
+    },
+    {
+     "n": 512,
+     "error": 4.1414606918220915e-16,
+     "latency": 9.509999654255807e-06,
+     "throughput": 1.5014999371487646e-06,
+     "compared_at": 128
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.025692172868190245,
+     "error_per_seed": [
+      0.02625010284653999,
+      0.02462582734245474,
+      0.026414814698514134,
+      0.025783054747898927,
+      0.025387064705543434
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.001958349996129982,
+       "throughput": 2.1173500063014216e-05
+      },
+      "cpu": {
+       "latency": 0.001924750002217479,
+       "throughput": 0.0001301009999588132
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.1963848000159487,
+      "train_seconds": 519.985100599999,
+      "total": 520.1814854000149
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 1.2199991033412516e-06,
+       "saving_per_query": -0.001957129997026641,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 1.0770000517368317e-06,
+       "saving_per_query": -2.0096500011277383e-05,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.023039213413499054,
+     "error_per_seed": [
+      0.023147565084795634,
+      0.023198594408670857,
+      0.0230026164404773,
+      0.022907861068128733,
+      0.022939430065422765
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.000782750008511357,
+       "throughput": 4.167749939369969e-06
+      },
+      "cpu": {
+       "latency": 0.0016174500051420182,
+       "throughput": 1.1735250009223819e-05
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.1963848000159487,
+      "train_seconds": 225.83335140000054,
+      "total": 226.0297362000165
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 1.2199991033412516e-06,
+       "saving_per_query": -0.0007815300094080157,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 1.0770000517368317e-06,
+       "saving_per_query": -3.090749887633137e-06,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.009954358665204768,
+     "error_per_seed": [
+      0.006798361552849048,
+      0.0067109518004935444,
+      0.01470086168618102,
+      0.01474209400207116,
+      0.0068195242844290745
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0036935500102117658,
+       "throughput": 4.166724997048732e-05
+      },
+      "cpu": {
+       "latency": 0.004122550002648495,
+       "throughput": 0.0002462487499724375
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.1963848000159487,
+      "train_seconds": 898.403519800002,
+      "total": 898.5999046000179
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 2.039999526459724e-06,
+       "saving_per_query": -0.003691510010685306,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 1.2240000069141388e-06,
+       "saving_per_query": -4.044324996357318e-05,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    }
+   },
+   "cpu_load_before": 2.1
+  },
+  "heat": {
+   "solver": [
+    {
+     "n": 64,
+     "error": 0.002277637424128918,
+     "latency": 1.575000351294875e-06,
+     "throughput": 6.77499920129776e-07,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 1.5482002342335515e-16,
+     "latency": 2.1100000594742597e-06,
+     "throughput": 8.584999886807054e-07,
+     "compared_at": 128
+    },
+    {
+     "n": 256,
+     "error": 1.6518228027301264e-16,
+     "latency": 4.785000055562705e-06,
+     "throughput": 1.568000006955117e-06,
+     "compared_at": 128
+    },
+    {
+     "n": 512,
+     "error": 1.467390320706542e-16,
+     "latency": 1.0639999527484178e-05,
+     "throughput": 2.3499999952036886e-06,
+     "compared_at": 128
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.00043017060203381674,
+     "error_per_seed": [
+      0.00041286862489092627,
+      0.00044680202790535917,
+      0.0004141682340699272,
+      0.00045470182980406835,
+      0.0004223122934988027
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0022476499871117994,
+       "throughput": 2.3461499949917197e-05
+      },
+      "cpu": {
+       "latency": 0.0019073000003118068,
+       "throughput": 0.00011830224997538607
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.14035690005403012,
+      "train_seconds": 432.5807305999988,
+      "total": 432.7210875000528
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 2.1100000594742597e-06,
+       "saving_per_query": -0.0022455399870523252,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 8.584999886807054e-07,
+       "saving_per_query": -2.2602999961236493e-05,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.0022388559374151083,
+     "error_per_seed": [
+      0.002335638593017698,
+      0.002083913698137879,
+      0.0021535848642379877,
+      0.0023340293513938585,
+      0.002287113180288118
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0017132499924628064,
+       "throughput": 4.657999961636961e-06
+      },
+      "cpu": {
+       "latency": 0.0015130499959923327,
+       "throughput": 7.79175003117416e-06
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.14035690005403012,
+      "train_seconds": 231.0470888000018,
+      "total": 231.18744570005583
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 2.1100000594742597e-06,
+       "saving_per_query": -0.0017111399924033322,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 8.584999886807054e-07,
+       "saving_per_query": -3.7994999729562554e-06,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.0005337610362570162,
+     "error_per_seed": [
+      0.0005431985889343783,
+      0.0005459392702424579,
+      0.0004887100551749209,
+      0.0005721464704467745,
+      0.0005188107964865492
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0030620999896200374,
+       "throughput": 5.72160000592703e-05
+      },
+      "cpu": {
+       "latency": 0.0028503499925136566,
+       "throughput": 0.0002521425000304589
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.14035690005403012,
+      "train_seconds": 929.7319486999986,
+      "total": 929.8723056000526
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 2.1100000594742597e-06,
+       "saving_per_query": -0.003059989989560563,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 8.584999886807054e-07,
+       "saving_per_query": -5.6357500070589595e-05,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    }
+   },
+   "cpu_load_before": 5.6
+  },
+  "wave": {
+   "solver": [
+    {
+     "n": 64,
+     "error": 0.13129913853831124,
+     "latency": 3.935000859200955e-06,
+     "throughput": 9.064999176189303e-07,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 3.316368401094219e-14,
+     "latency": 5.019998934585601e-06,
+     "throughput": 1.289000065298751e-06,
+     "compared_at": 128
+    },
+    {
+     "n": 256,
+     "error": 3.26838026471928e-14,
+     "latency": 8.410000009462238e-06,
+     "throughput": 2.25800002226606e-06,
+     "compared_at": 128
+    },
+    {
+     "n": 512,
+     "error": 2.9715730299222234e-14,
+     "latency": 1.4390000433195383e-05,
+     "throughput": 3.86250001611188e-06,
+     "compared_at": 128
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.1272194361732276,
+     "error_per_seed": [
+      0.130224066966476,
+      0.13410739840821562,
+      0.12556807004212264,
+      0.12182842577191585,
+      0.12436921967740783
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0019579500076361,
+       "throughput": 2.5519999908283353e-05
+      },
+      "cpu": {
+       "latency": 0.0019159999792464077,
+       "throughput": 0.00011892325004737358
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.32200560002820566,
+      "train_seconds": 473.9625000999986,
+      "total": 474.2845057000268
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 5.019998934585601e-06,
+       "saving_per_query": -0.0019529300087015144,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 1.289000065298751e-06,
+       "saving_per_query": -2.4230999842984604e-05,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.2741075869423868,
+     "error_per_seed": [
+      0.2631514381912978,
+      0.290867386348629,
+      0.27728565989929244,
+      0.2615708835325092,
+      0.2776625667402055
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0009070500091183931,
+       "throughput": 4.543000031844713e-06
+      },
+      "cpu": {
+       "latency": 0.001498149984399788,
+       "throughput": 9.060500015038996e-06
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.32200560002820566,
+      "train_seconds": 208.91736010000022,
+      "total": 209.23936570002843
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 3.935000859200955e-06,
+       "saving_per_query": -0.0009031150082591921,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 9.064999176189303e-07,
+       "saving_per_query": -3.6365001142257826e-06,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.0076602934526055905,
+     "error_per_seed": [
+      0.007503440730461399,
+      0.010155891790412718,
+      0.00685534092345879,
+      0.006459505513262651,
+      0.007327288305432389
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.003596900001866743,
+       "throughput": 5.8665500037022864e-05
+      },
+      "cpu": {
+       "latency": 0.002804250005283393,
+       "throughput": 0.0002249722499982454
+      }
+     },
+     "offline": {
+      "generation_seconds": 0.32200560002820566,
+      "train_seconds": 931.3825147000025,
+      "total": 931.7045203000307
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 5.019998934585601e-06,
+       "saving_per_query": -0.0035918800029321575,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 1.289000065298751e-06,
+       "saving_per_query": -5.737649997172411e-05,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      }
+     }
+    }
+   },
+   "cpu_load_before": 6.4
+  },
+  "burgers_viscous": {
+   "solver": [
+    {
+     "n": 64,
+     "error": 0.0020811503931369747,
+     "latency": 0.00017487999866716564,
+     "throughput": 2.2941500064916907e-05,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 1.096415253499588e-06,
+     "latency": 0.0006200950010679662,
+     "throughput": 7.585250001284294e-05,
+     "compared_at": 128
+    },
+    {
+     "n": 256,
+     "error": 5.236751628315704e-10,
+     "latency": 0.002381994998722803,
+     "throughput": 0.00028810699994210156,
+     "compared_at": 128
+    },
+    {
+     "n": 512,
+     "error": 3.3509834329199037e-11,
+     "latency": 0.01079355500114616,
+     "throughput": 0.0012687900000310037,
+     "compared_at": 128
+    },
+    {
+     "n": 1024,
+     "error": 1.9916066480661995e-12,
+     "latency": 0.04573145999893313,
+     "throughput": 0.005052919500012649,
+     "compared_at": 128
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.0006580833332274151,
+     "error_per_seed": [
+      0.0006482252893533455,
+      0.0006409789328493681,
+      0.000693258216650545,
+      0.0006138917311138007,
+      0.000694062496170016
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.001937799999723211,
+       "throughput": 2.3315500002354383e-05
+      },
+      "cpu": {
+       "latency": 0.0019011500116903335,
+       "throughput": 0.000121895999982371
+      }
+     },
+     "offline": {
+      "generation_seconds": 173.67300189996604,
+      "train_seconds": 396.01784459999953,
+      "total": 569.6908464999656
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 0.0006200950010679662,
+       "saving_per_query": -0.0013177049986552447,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 7.585250001284294e-05,
+       "saving_per_query": 5.253700001048856e-05,
+       "queries": 10843612.0521962,
+       "note": ""
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.01132689630552831,
+     "error_per_seed": [
+      0.011553311012962492,
+      0.010726539643773753,
+      0.011141841950370766,
+      0.011743152608627445,
+      0.011469636311907087
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0010785000049509108,
+       "throughput": 1.0057500039692968e-05
+      },
+      "cpu": {
+       "latency": 0.0015036999975563958,
+       "throughput": 7.396500077447854e-06
+      }
+     },
+     "offline": {
+      "generation_seconds": 173.67300189996604,
+      "train_seconds": 211.52419669999927,
+      "total": 385.1971985999653
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.00017487999866716564,
+       "saving_per_query": -0.0009036200062837452,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 2.2941500064916907e-05,
+       "saving_per_query": 1.2884000025223939e-05,
+       "queries": 29897329.854535617,
+       "note": ""
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.0008857911156815105,
+     "error_per_seed": [
+      0.0008681526739799664,
+      0.000897878832991745,
+      0.0008794564672568549,
+      0.0008710145524868053,
+      0.000912453051692181
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0031575500033795834,
+       "throughput": 5.73314999928698e-05
+      },
+      "cpu": {
+       "latency": 0.0028833999822381884,
+       "throughput": 0.0002853227499872446
+      }
+     },
+     "offline": {
+      "generation_seconds": 173.67300189996604,
+      "train_seconds": 776.3525674999992,
+      "total": 950.0255693999652
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 0.0006200950010679662,
+       "saving_per_query": -0.002537455002311617,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 7.585250001284294e-05,
+       "saving_per_query": 1.8521000019973146e-05,
+       "queries": 51294507.22830584,
+       "note": ""
+      }
+     }
+    }
+   },
+   "cpu_load_before": 5.8
+  },
+  "burgers_inviscid": {
+   "solver": [
+    {
+     "n": 64,
+     "error": 0.057574475775009425,
+     "latency": 5.350999999791384e-05,
+     "throughput": 5.576500116148963e-06,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 0.03501978229744423,
+     "latency": 0.00019233500061091035,
+     "throughput": 1.91945000551641e-05,
+     "compared_at": 128
+    },
+    {
+     "n": 256,
+     "error": 0.016149644395032966,
+     "latency": 0.0007146649993956089,
+     "throughput": 8.99924999976065e-05,
+     "compared_at": 128
+    },
+    {
+     "n": 512,
+     "error": 0.0070483331229869136,
+     "latency": 0.002790495000954252,
+     "throughput": 0.0002800034999381751,
+     "compared_at": 128
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.022615194043641054,
+     "error_per_seed": [
+      0.02271104984569432,
+      0.022462002826313658,
+      0.02316389592970264,
+      0.02197342582761627,
+      0.022765595788878382
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0019179000082658604,
+       "throughput": 2.326724999875296e-05
+      },
+      "cpu": {
+       "latency": 0.001888150000013411,
+       "throughput": 0.00011635124996246304
+      }
+     },
+     "offline": {
+      "generation_seconds": 1329.4647918000119,
+      "train_seconds": 588.2568979999996,
+      "total": 1917.7216898000115
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 256,
+       "solver_time": 0.0007146649993956089,
+       "saving_per_query": -0.0012032350088702515,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 256,
+       "solver_time": 8.99924999976065e-05,
+       "saving_per_query": 6.672524999885354e-05,
+       "queries": 28740569.571983043,
+       "note": ""
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.1601508770054212,
+     "error_per_seed": [
+      0.16155235762236958,
+      0.15981007583408827,
+      0.15751196158300626,
+      0.16000243765771452,
+      0.16187755232992734
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.000971500005107373,
+       "throughput": 4.8054999933810906e-06
+      },
+      "cpu": {
+       "latency": 0.001568099993164651,
+       "throughput": 1.1215000049560332e-05
+      }
+     },
+     "offline": {
+      "generation_seconds": 1329.4647918000119,
+      "train_seconds": 210.27113160000044,
+      "total": 1539.7359234000123
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 5.350999999791384e-05,
+       "saving_per_query": -0.0009179900051094591,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 5.576500116148963e-06,
+       "saving_per_query": 7.710001227678728e-07,
+       "queries": 1997063136.4783647,
+       "note": ""
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.011265502211773092,
+     "error_per_seed": [
+      0.01133378282209533,
+      0.011945122323167766,
+      0.011334894843648989,
+      0.01084267323666964,
+      0.010871037833283732
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.003115350002190098,
+       "throughput": 5.7548749973648226e-05
+      },
+      "cpu": {
+       "latency": 0.0028334499947959557,
+       "throughput": 0.00026694124993809965
+      }
+     },
+     "offline": {
+      "generation_seconds": 1329.4647918000119,
+      "train_seconds": 892.7058242999992,
+      "total": 2222.170616100011
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 512,
+       "solver_time": 0.002790495000954252,
+       "saving_per_query": -0.00032485500123584626,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 512,
+       "solver_time": 0.0002800034999381751,
+       "saving_per_query": 0.00022245474996452686,
+       "queries": 9989315.204347687,
+       "note": ""
+      }
+     }
+    }
+   },
+   "cpu_load_before": 5.5
+  },
+  "kdv": {
+   "solver": [
+    {
+     "n": 64,
+     "error": 0.0004368854723453862,
+     "latency": 0.0010169350003707222,
+     "throughput": 0.0001221229998918716,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 7.521399591335536e-08,
+     "latency": 0.00415008999989368,
+     "throughput": 0.00044190100001287644,
+     "compared_at": 128
+    },
+    {
+     "n": 256,
+     "error": 1.5374731506204269e-09,
+     "latency": 0.01622083000111161,
+     "throughput": 0.0016980409999086986,
+     "compared_at": 128
+    },
+    {
+     "n": 512,
+     "error": 9.300136517312523e-11,
+     "latency": 0.0706903649988817,
+     "throughput": 0.007431895000045188,
+     "compared_at": 128
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.0012259150676361414,
+     "error_per_seed": [
+      0.0011770795365865872,
+      0.001250321743446799,
+      0.0012535787856486663,
+      0.001226185278611219,
+      0.0012224099938874361
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0019096000032732263,
+       "throughput": 2.3553249920951203e-05
+      },
+      "cpu": {
+       "latency": 0.001916449997224845,
+       "throughput": 0.00014294649998191744
+      }
+     },
+     "offline": {
+      "generation_seconds": 260.4529059999999,
+      "train_seconds": 448.9034412000001,
+      "total": 709.3563472000001
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0010169350003707222,
+       "saving_per_query": -0.0008926650029025041,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0001221229998918716,
+       "saving_per_query": 9.856974997092039e-05,
+       "queries": 7196491.29077908,
+       "note": ""
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.022904105484758984,
+     "error_per_seed": [
+      0.02351400446407986,
+      0.02271394203446518,
+      0.02158250524417282,
+      0.023795575326683728,
+      0.022914500354393318
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0009113499982049689,
+       "throughput": 4.793749976670369e-06
+      },
+      "cpu": {
+       "latency": 0.0015983000048436224,
+       "throughput": 7.891999994171783e-06
+      }
+     },
+     "offline": {
+      "generation_seconds": 260.4529059999999,
+      "train_seconds": 198.5723952999997,
+      "total": 459.0253012999996
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0010169350003707222,
+       "saving_per_query": 0.00010558500216575331,
+       "queries": 4347447.950793198,
+       "note": ""
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0001221229998918716,
+       "saving_per_query": 0.00011732924991520122,
+       "queries": 3912283.609004204,
+       "note": ""
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.001491695637534192,
+     "error_per_seed": [
+      0.0015112789954427586,
+      0.0013895077594516774,
+      0.001572436592414015,
+      0.0014731857372420269,
+      0.0015120691031204811
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0033446500019636005,
+       "throughput": 5.684700001438614e-05
+      },
+      "cpu": {
+       "latency": 0.0028074000001652166,
+       "throughput": 0.00028482500005338806
+      }
+     },
+     "offline": {
+      "generation_seconds": 260.4529059999999,
+      "train_seconds": 846.1773453000005,
+      "total": 1106.6302513000005
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0010169350003707222,
+       "saving_per_query": -0.0023277150015928783,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0001221229998918716,
+       "saving_per_query": 6.527599987748544e-05,
+       "queries": 16953095.370074783,
+       "note": ""
+      }
+     }
+    }
+   },
+   "cpu_load_before": 4.9
+  },
+  "allen_cahn": {
+   "solver": [
+    {
+     "n": 64,
+     "error": 0.003869634464712909,
+     "latency": 0.005179795000003651,
+     "throughput": 0.0006961320000118576,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 8.503440219965862e-06,
+     "latency": 0.009644290000142063,
+     "throughput": 0.001125185499986401,
+     "compared_at": 128
+    },
+    {
+     "n": 256,
+     "error": 3.2530958757607286e-10,
+     "latency": 0.018336915000691078,
+     "throughput": 0.002183315500005847,
+     "compared_at": 128
+    },
+    {
+     "n": 512,
+     "error": 2.686165224711926e-15,
+     "latency": 0.0412088049997692,
+     "throughput": 0.0055447294999612495,
+     "compared_at": 128
+    },
+    {
+     "n": 1024,
+     "error": 2.075676615719447e-16,
+     "latency": 0.07876988999923924,
+     "throughput": 0.01381100750004407,
+     "compared_at": 128
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.0005643102945875927,
+     "error_per_seed": [
+      0.0005812822353945033,
+      0.0005651736436108426,
+      0.0005475656011984286,
+      0.0005566077718198997,
+      0.0005709222209142892
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0019504500087350607,
+       "throughput": 2.374725001573097e-05
+      },
+      "cpu": {
+       "latency": 0.0018800999969244003,
+       "throughput": 0.00012504649996117223
+      }
+     },
+     "offline": {
+      "generation_seconds": 360.98416339999676,
+      "train_seconds": 271.4073683999886,
+      "total": 632.3915317999854
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 0.009644290000142063,
+       "saving_per_query": 0.0076938399914070026,
+       "queries": 82194.52607622238,
+       "note": ""
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 0.001125185499986401,
+       "saving_per_query": 0.00110143824997067,
+       "queries": 574150.6905328785,
+       "note": ""
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.008776045915663422,
+     "error_per_seed": [
+      0.008860137183154228,
+      0.00901099317133923,
+      0.008644705369718822,
+      0.008755803189277094,
+      0.008608590664827737
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0008944000001065433,
+       "throughput": 4.8850000166567045e-06
+      },
+      "cpu": {
+       "latency": 0.001555399998323992,
+       "throughput": 7.862999918870628e-06
+      }
+     },
+     "offline": {
+      "generation_seconds": 360.98416339999676,
+      "train_seconds": 141.30555010000535,
+      "total": 502.2897135000021
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.005179795000003651,
+       "saving_per_query": 0.0042853949998971075,
+       "queries": 117209.66527287732,
+       "note": ""
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0006961320000118576,
+       "saving_per_query": 0.0006912469999952009,
+       "queries": 726642.8838077986,
+       "note": ""
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.00045321726176120587,
+     "error_per_seed": [
+      0.00044308857747880366,
+      0.00044757037071796484,
+      0.0004702738572015228,
+      0.00044896932468807923,
+      0.00045618417871965913
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0031847999925957993,
+       "throughput": 5.883174999326002e-05
+      },
+      "cpu": {
+       "latency": 0.005982000002404675,
+       "throughput": 0.00029729075002251195
+      }
+     },
+     "offline": {
+      "generation_seconds": 360.98416339999676,
+      "train_seconds": 530.1813452999922,
+      "total": 891.165508699989
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 128,
+       "solver_time": 0.009644290000142063,
+       "saving_per_query": 0.006459490007546264,
+       "queries": 137962.208728381,
+       "note": ""
+      },
+      "throughput": {
+       "matched_solver_n": 128,
+       "solver_time": 0.001125185499986401,
+       "saving_per_query": 0.0010663537499931409,
+       "queries": 835712.8286046926,
+       "note": ""
+      }
+     }
+    }
+   },
+   "cpu_load_before": 4.9
+  },
+  "nls": {
+   "solver": [
+    {
+     "n": 64,
+     "error": 0.024287402512010087,
+     "latency": 0.001371964999998454,
+     "throughput": 0.00015455250002560205,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 0.0011518983859835875,
+     "latency": 0.005473074999463279,
+     "throughput": 0.0006286479999835137,
+     "compared_at": 128
+    },
+    {
+     "n": 256,
+     "error": 2.8588284071548574e-06,
+     "latency": 0.02176465500087943,
+     "throughput": 0.002517950000037672,
+     "compared_at": 128
+    },
+    {
+     "n": 512,
+     "error": 6.802681410874956e-07,
+     "latency": 0.08833149999991292,
+     "throughput": 0.013863975999993273,
+     "compared_at": 128
+    },
+    {
+     "n": 1024,
+     "error": 1.3605609735091423e-07,
+     "latency": 0.40458776999876134,
+     "throughput": 0.05908249300002353,
+     "compared_at": 128
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.05714137367874885,
+     "error_per_seed": [
+      0.05822446872208244,
+      0.057386077536441954,
+      0.05635363204005706,
+      0.05695707763553827,
+      0.05678561245962455
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.002087500019115396,
+       "throughput": 2.3051000025589018e-05
+      },
+      "cpu": {
+       "latency": 0.0020942999981343746,
+       "throughput": 0.00013466399999742862
+      }
+     },
+     "offline": {
+      "generation_seconds": 1790.623358799996,
+      "train_seconds": 255.84731250000186,
+      "total": 2046.4706712999978
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.001371964999998454,
+       "saving_per_query": -0.0007155350191169418,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.00015455250002560205,
+       "saving_per_query": 0.00013150150000001303,
+       "queries": 15562337.093491672,
+       "note": ""
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.4764942083632603,
+     "error_per_seed": [
+      0.469682545350593,
+      0.4679875529819171,
+      0.4834314550970935,
+      0.48472404746350206,
+      0.47664544092319566
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0011765999952331185,
+       "throughput": 4.7915000322973356e-06
+      },
+      "cpu": {
+       "latency": 0.0014174999960232526,
+       "throughput": 9.538750018691645e-06
+      }
+     },
+     "offline": {
+      "generation_seconds": 1790.623358799996,
+      "train_seconds": 141.28106690000277,
+      "total": 1931.9044256999987
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.001371964999998454,
+       "saving_per_query": 0.00019536500476533556,
+       "queries": 9888692.33781415,
+       "note": ""
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.00015455250002560205,
+       "saving_per_query": 0.00014976099999330472,
+       "queries": 12899916.705860453,
+       "note": ""
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.0718499805926135,
+     "error_per_seed": [
+      0.07352839639478112,
+      0.0715517553874387,
+      0.07104860914945396,
+      0.07204792296132151,
+      0.07107321907007216
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0031381500011775643,
+       "throughput": 5.781125000794418e-05
+      },
+      "cpu": {
+       "latency": 0.002425400001811795,
+       "throughput": 0.0002737545000127284
+      }
+     },
+     "offline": {
+      "generation_seconds": 1790.623358799996,
+      "train_seconds": 532.881281599999,
+      "total": 2323.504640399995
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.001371964999998454,
+       "saving_per_query": -0.0017661850011791102,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.00015455250002560205,
+       "saving_per_query": 9.674125001765788e-05,
+       "queries": 24017723.979955737,
+       "note": ""
+      }
+     }
+    }
+   },
+   "cpu_load_before": 8.2
+  },
+  "darcy": {
+   "solver": [
+    {
+     "n": 32,
+     "error": 0.011805375955493958,
+     "latency": 0.0023802850002539342,
+     "throughput": 0.0002110174999688752,
+     "compared_at": 32
+    },
+    {
+     "n": 64,
+     "error": 0.004835542913680353,
+     "latency": 0.013629444999969565,
+     "throughput": 0.0014685705000010785,
+     "compared_at": 64
+    },
+    {
+     "n": 128,
+     "error": 0.001775650167836073,
+     "latency": 0.1216860849992372,
+     "throughput": 0.01936589675002324,
+     "compared_at": 64
+    },
+    {
+     "n": 256,
+     "error": 0.0006480279162632482,
+     "latency": 1.162121539999498,
+     "throughput": 0.3030495844999678,
+     "compared_at": 64
+    }
+   ],
+   "surrogates": {
+    "fno": {
+     "error_mean": 0.011568066084290406,
+     "error_per_seed": [
+      0.01187138743975997,
+      0.011459761841177479,
+      0.011520497201283958,
+      0.012038504230274784,
+      0.010950179708955836
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.006351149990223348,
+       "throughput": 0.0004728167498979019
+      },
+      "cpu": {
+       "latency": 0.013716150016989559,
+       "throughput": 0.005150603500005672
+      }
+     },
+     "offline": {
+      "generation_seconds": 8731.388311700015,
+      "train_seconds": 800.5358507000055,
+      "total": 9531.92416240002
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.013629444999969565,
+       "saving_per_query": 0.007278295009746217,
+       "queries": 1309636.9616285153,
+       "note": ""
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0014685705000010785,
+       "saving_per_query": 0.0009957537501031767,
+       "queries": 9572571.693967866,
+       "note": ""
+      }
+     }
+    },
+    "deeponet": {
+     "error_mean": 0.03796808947968526,
+     "error_per_seed": [
+      0.0373208075956796,
+      0.03826073533999841,
+      0.03814238435818079,
+      0.03779022573442578,
+      0.03832629437014171
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.003166350012179464,
+       "throughput": 1.943675000802614e-05
+      },
+      "cpu": {
+       "latency": 0.030004999993252568,
+       "throughput": 6.257200002437457e-05
+      }
+     },
+     "offline": {
+      "generation_seconds": 8731.388311700015,
+      "train_seconds": 206.83275659999344,
+      "total": 8938.221068300008
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 32,
+       "solver_time": 0.0023802850002539342,
+       "saving_per_query": -0.0007860650119255299,
+       "queries": null,
+       "note": "surrogate not faster than the matched solver"
+      },
+      "throughput": {
+       "matched_solver_n": 32,
+       "solver_time": 0.0002110174999688752,
+       "saving_per_query": 0.00019158074996084907,
+       "queries": 46655110.54804096,
+       "note": ""
+      }
+     }
+    },
+    "unet": {
+     "error_mean": 0.006187491692046421,
+     "error_per_seed": [
+      0.0063573586069371356,
+      0.005867025086699253,
+      0.00630413481848241,
+      0.006403002369269468,
+      0.006005937578843836
+     ],
+     "times": {
+      "cuda": {
+       "latency": 0.0023657499987166375,
+       "throughput": 0.0005545367499871645
+      },
+      "cpu": {
+       "latency": 0.021576350001851097,
+       "throughput": 0.005482317999994848
+      }
+     },
+     "offline": {
+      "generation_seconds": 8731.388311700015,
+      "train_seconds": 724.4230446000001,
+      "total": 9455.811356300015
+     },
+     "break_even": {
+      "latency": {
+       "matched_solver_n": 64,
+       "solver_time": 0.013629444999969565,
+       "saving_per_query": 0.011263695001252927,
+       "queries": 839494.620126716,
+       "note": ""
+      },
+      "throughput": {
+       "matched_solver_n": 64,
+       "solver_time": 0.0014685705000010785,
+       "saving_per_query": 0.000914033750013914,
+       "queries": 10345144.64718187,
+       "note": ""
+      }
+     }
+    }
+   },
+   "cpu_load_before": 5.1
+  }
+ }
+}
