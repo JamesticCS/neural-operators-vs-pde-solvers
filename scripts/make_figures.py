@@ -502,8 +502,88 @@ def e2_pareto():
     print("figures/e2_break_even.md")
 
 
+def c1_conservative():
+    r = load("c1_conservative")
+    if not r:
+        return
+    maps = r["map_rollouts"]
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.6))
+    for ax, p in zip(axes, ("kdv", "nls")):
+        d = maps[p]
+        k = np.arange(1, len(d["times"]) + 1)
+        for m in MODELS:
+            ax.plot(k, d["models"][m]["plain"]["mean"][1:], color=COLORS[m], marker=MARKERS[m], markersize=3.5)
+            ax.plot(k, d["models"][m]["projected"]["mean"][1:], color=COLORS[m], linestyle="--", linewidth=1.2)
+        ax.set_yscale("log")
+        ax.set_xticks(k)
+        ax.set_xlabel(f"maps applied (each T = {d['times'][0]:g})")
+        ax.set_title(f"{PDE_LABELS[p]}: T-map applied repeatedly", color=INK)
+    axes[0].set_ylabel("mean relative $L^2$ error")
+    handles = [plt.Line2D([], [], color=COLORS[m], marker=MARKERS[m], label=LABELS[m]) for m in MODELS] + \
+              [plt.Line2D([], [], color=INK2, linestyle="--", label="projected onto invariants every map")]
+    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "c1_conservative")
+    a = r["single_step"]
+    lines = ["# Contribution 1: test error before and after projecting onto conserved quantities (one step)", "",
+             "Mean over seeds; change in percent. Drift: model's invariant error (means: fraction of RMS; "
+             "norms and mass: fraction of the initial value).", "",
+             "| PDE | invariants | model | error | projected | change | drift |", "|---|---|---|---|---|---|---|"]
+    for p, e in a.items():
+        for m in MODELS:
+            if m in e["models"]:
+                c = e["models"][m]
+                drift = ", ".join(f"{x:.1e}" for x in c["invariant_drift"])
+                lines.append(f"| {PDE_LABELS.get(p, p)} | {e['kind']} | {LABELS[m]} | {c['error']['mean']:.3e} | "
+                             f"{c['error_projected']['mean']:.3e} | {100 * c['change']['mean']:+.1f}% | {drift} |")
+    (OUT / "c1_conservative.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("figures/c1_conservative.md")
+
+
+C2_PANELS = ("heat", "burgers_inviscid", "nls", "darcy")
+
+
+def c2_indicator():
+    r = load("c2_indicator")
+    path = RESULTS / "c2_indicator_samples.npz"
+    if not r or not path.exists():
+        return
+    smp = np.load(path)
+    fig, axes = plt.subplots(1, len(C2_PANELS), figsize=(10.4, 2.6))
+    for ax, p in zip(axes, C2_PANELS):
+        for m in MODELS:
+            s, e = smp[f"{p}/{m}/spread"], smp[f"{p}/{m}/error_ensemble"]
+            ax.scatter(s, e, s=3, color=COLORS[m], marker=MARKERS[m], alpha=0.35, linewidths=0, rasterized=True)
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        rho = ", ".join(f"{r[p][m]['ensemble']['spearman']:.2f}" for m in MODELS)
+        ax.set_title(f"{PDE_LABELS[p]}  (Spearman {rho})", color=INK, fontsize=8)
+        ax.set_xlabel("seed spread (no truth needed)")
+    axes[0].set_ylabel("actual error of ensemble mean")
+    legend_row(fig)
+    fig.text(0.5, -0.04, "One dot per test sample; Spearman in FNO, DeepONet, U-Net order. All PDEs: "
+             "figures/c2_indicator.md.", ha="center", color=INK2, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "c2_indicator")
+    lines = ["# Contribution 2: ensemble spread as an error indicator", "",
+             "Ensemble deployment (mean of 5 seeds, flagged by their spread). captured@10: share of the total error "
+             "in the 10% of samples with the highest spread (oracle: highest true error).", "",
+             "| PDE | model | Spearman | AUROC (worst 10%) | captured@10 | oracle@10 | ensemble error | seed 0 error |",
+             "|---|---|---|---|---|---|---|---|"]
+    for p, d in r.items():
+        for m in MODELS:
+            if m in d:
+                v = d[m]["ensemble"]
+                lines.append(f"| {PDE_LABELS.get(p, p)} | {LABELS[m]} | {v['spearman']:.2f} | {v['auroc']:.2f} | "
+                             f"{100 * v['captured@10']:.0f}% | {100 * v['oracle@10']:.0f}% | {v['error_mean']:.2e} | "
+                             f"{d[m]['seed0_error_mean']:.2e} |")
+    (OUT / "c2_indicator.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("figures/c2_indicator.md")
+
+
 FIGURES = [core_table, next_table, hard_table, e1_heatmap, e2_pareto, e3_resolution, e4_table, e5_rollouts,
-           e6_data_efficiency, e7_spectral, darcy_resolution, fno_modes, wave_loss_table]
+           e6_data_efficiency, e7_spectral, darcy_resolution, fno_modes, wave_loss_table, c1_conservative,
+           c2_indicator]
 
 if __name__ == "__main__":
     only = set(sys.argv[1:])
