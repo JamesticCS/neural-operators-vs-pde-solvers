@@ -70,7 +70,10 @@ experiments:
 	$(PYTHON) experiments/e5_rollout.py
 	$(PYTHON) experiments/e5_ks_spectrum.py
 	$(PYTHON) experiments/e6_data_efficiency.py
+	$(PYTHON) experiments/c1_conservative.py
+	$(PYTHON) experiments/c2_indicator.py
 	$(PYTHON) experiments/e2_timing.py
+	$(PYTHON) experiments/c3_hybrid.py
 
 figures:
 	$(PYTHON) scripts/make_figures.py
