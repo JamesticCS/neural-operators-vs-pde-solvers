@@ -168,3 +168,7 @@ figures/            generated figures and tables
   best possible accuracy.
 - 1D problems, plus three 2D/rollout problems. Higher dimensions, where classical solvers get
   more expensive, are not covered.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
