@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural operator vs classical solver, in your browser</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Neural operator vs classical solver</h1>
+    <p class="lede">Pick a PDE and an initial condition. Your browser runs the project's C++ solver
+      (compiled to WebAssembly) and a trained Fourier Neural Operator (ONNX Runtime Web) on it, and
+      compares both against the reference answer. Everything runs locally, one query at a time, on
+      one CPU thread each.</p>
+  </header>
+
+  <section class="controls" aria-label="Controls">
+    <label>PDE <select id="pde"></select></label>
+    <label>Initial condition
+      <span class="stepper">
+        <button id="prev" type="button" aria-label="Previous sample">&#8249;</button>
+        <select id="sample"></select>
+        <button id="next" type="button" aria-label="Next sample">&#8250;</button>
+      </span>
+    </label>
+    <label>Solver grid <select id="grid"></select></label>
+    <button id="draw" type="button" aria-pressed="false">Draw your own</button>
+  </section>
+
+  <p id="pde-desc" class="desc"></p>
+
+  <section class="plot-wrap">
+    <ul class="legend" aria-label="Legend">
+      <li><span class="key key-ic"></span>initial condition</li>
+      <li><span class="key key-ref"></span><span id="ref-label">reference</span></li>
+      <li><span class="key key-solver"></span>classical solver</li>
+      <li><span class="key key-fno"></span>FNO</li>
+    </ul>
+    <div id="plot" class="plot"></div>
+    <p id="draw-hint" class="hint" hidden>Drag across the plot to draw u(x, 0), then release. The drawing is
+      smoothed and made periodic; the reference becomes the solver on a 1024 grid.</p>
+  </section>
+
+  <section class="stats" aria-label="Results">
+    <div class="tile">
+      <h2>Classical solver <span class="sub">C++ &rarr; WebAssembly, grid <span id="s-grid"></span></span></h2>
+      <div class="nums"><div><span class="big" id="s-err">&ndash;</span><span class="cap">error vs reference</span></div>
+        <div><span class="big" id="s-time">&ndash;</span><span class="cap">time per query</span></div></div>
+    </div>
+    <div class="tile">
+      <h2>FNO <span class="sub">ONNX Runtime Web, grid 128</span></h2>
+      <div class="nums"><div><span class="big" id="f-err">&ndash;</span><span class="cap">error vs reference</span></div>
+        <div><span class="big" id="f-time">&ndash;</span><span class="cap">time per query</span></div></div>
+    </div>
+  </section>
+  <p id="status" class="status" role="status">Loading solvers and models&hellip;</p>
+
+  <section class="notes">
+    <h2>What to look for</h2>
+    <ul>
+      <li>On smooth problems (heat, viscous Burgers, Allen-Cahn) the FNO is accurate to about 0.1%,
+        and a modest solver grid is far more accurate.</li>
+      <li>On shocks the FNO smears or overshoots the jump; on focusing NLS it misses the fine structure.</li>
+      <li>Draw your own initial condition to see what happens outside the training distribution: the
+        solver does not care, the FNO often does.</li>
+      <li>Times here are single queries on one browser thread. The project's benchmarks (GPU, batched,
+        all CPU cores) are in the <a href="https://github.com/JamesticCS/neural-operators-vs-solvers#results">README</a>.</li>
+    </ul>
+    <p class="fine">Errors are relative L<sup>2</sup>, measured on the 128-point grid (the solver on 64 points
+      is compared on its own grid).
+      Initial conditions are samples from each PDE's test set; the reference is the stored test truth
+      (exact for heat and inviscid Burgers, a converged solve otherwise).
+      <a href="https://github.com/JamesticCS/neural-operators-vs-solvers">Source code</a>.</p>
+  </section>
+</main>
+<div id="tip" class="tip" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.js"></script>
+<script src="wasm/solvers.js"></script>
+<script type="module" src="js/app.mjs"></script>
+</body>
+</html>
