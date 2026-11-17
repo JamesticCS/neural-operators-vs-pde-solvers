@@ -22,7 +22,11 @@ button:hover, select:hover { border-color: var(--ink3); }
 button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .stepper { display: flex; gap: 4px; }
 .stepper button { width: 34px; padding: 0; }
-.desc { color: var(--ink2); font-size: 0.85rem; margin: 6px 0 14px; font-family: ui-monospace, Consolas, monospace; }
+.desc { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, serif; font-size: 1.15rem;
+  margin: 8px 0 14px; color: var(--ink); }
+.desc .where { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 0.8rem;
+  color: var(--ink2); margin-left: 14px; }
+.lede i, .hint i { font-family: Georgia, serif; }
 
 .plot-wrap { border: 1px solid var(--rule); border-radius: 10px; padding: 12px 12px 6px; }
 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 4px 6px; padding: 0;

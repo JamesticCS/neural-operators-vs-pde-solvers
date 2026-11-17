@@ -4,7 +4,16 @@ const $ = (id) => document.getElementById(id);
 const ORT_DIST = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
 const COLORS = { ic: "#8a8a8a", ref: "#cfcfcf", solver: "#191919", fno: "#257de0" };
 const FAMILY = { burgers_inviscid: ["smooth", "steps"] };
-const DRAW_MODES = 24;   // the drawn curve keeps Fourier modes |k| <= 24
+const DRAW_MODES = 24;
+const u = "<i>u</i>", sub = (v, i) => `${v}<sub><i>${i}</i></sub>`;
+const EQUATIONS = {
+  heat: `${sub(u, "t")} = &nu; ${sub(u, "xx")}, &nbsp;&nu; = 0.01`,
+  burgers_viscous: `${sub(u, "t")} + ${u}${sub(u, "x")} = &nu; ${sub(u, "xx")}, &nbsp;&nu; = 0.01`,
+  burgers_inviscid: `${sub(u, "t")} + ${u}${sub(u, "x")} = 0 &nbsp;(shocks form)`,
+  kdv: `${sub(u, "t")} + 6${u}${sub(u, "x")} + ${sub(u, "xxx")} = 0`,
+  allen_cahn: `${sub(u, "t")} = &epsilon;<sup>2</sup>${sub(u, "xx")} + ${u} &minus; ${u}<sup>3</sup>, &nbsp;&epsilon; = 0.025`,
+  nls: `<i>i</i>${sub("<i>&psi;</i>", "t")} + &frac12;${sub("<i>&psi;</i>", "xx")} + |<i>&psi;</i>|<sup>2</sup><i>&psi;</i> = 0 &nbsp;(plotted: |<i>&psi;</i>|)`,
+};   // the drawn curve keeps Fourier modes |k| <= 24
 
 let meta, wasm;
 const cache = {};        // per PDE: { data, session }
@@ -56,7 +65,7 @@ async function selectPde(name) {
   state.pde = name;
   $("pde").value = name;
   const p = meta.pdes[name];
-  $("pde-desc").textContent = p.description;
+  $("pde-desc").innerHTML = `${EQUATIONS[name]}<span class="where">on 0 &le; <i>x</i> &lt; ${p.L} (periodic), up to <i>T</i> = ${p.T}</span>`;
   const sel = $("sample");
   sel.length = 0;
   for (let s = 0; s < meta.samples; s++) {
@@ -133,8 +142,8 @@ async function run() {
   $("f-err").textContent = fmtErr(fErr);
   $("s-time").textContent = fmtTime(sol.ms);
   $("f-time").textContent = fmtTime(fno.ms);
-  $("ref-label").textContent = state.drawn ? "reference (solver, 1024 grid)" : "reference (test truth)";
-  status(state.drawn ? "Your drawing, smoothed. The FNO never saw anything like it in training." : "");
+  $("ref-label").textContent = state.drawn ? "reference (solver, 1024 points)" : "reference";
+  status(state.drawn ? "Your drawing, smoothed. The network never saw anything like it in training." : "");
 
   plot({
     name, p, C,
@@ -248,7 +257,7 @@ function plot(v) {
 
 // ---------------------------------------------------------------- hover and drawing
 
-const LABEL = { ic: "initial", ref: "reference", solver: "solver", fno: "FNO" };
+const LABEL = { ic: "start", ref: "reference", solver: "solver", fno: "network" };
 
 function setupPointer() {
   const el = $("plot"), tip = $("tip");
