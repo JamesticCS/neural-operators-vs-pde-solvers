@@ -3,7 +3,7 @@
 PYTHON ?= python
 WORKERS ?= 1
 
-.PHONY: build test test-cpp test-py data tune train train-all experiments figures clean
+.PHONY: build test test-cpp test-py data tune train train-all experiments figures demo clean
 
 build:
 	$(PYTHON) -m pip install --no-build-isolation -e .
@@ -74,6 +74,14 @@ experiments:
 	$(PYTHON) experiments/c2_indicator.py
 	$(PYTHON) experiments/e2_timing.py
 	$(PYTHON) experiments/c3_hybrid.py
+
+# Browser demo (docs/): data and ONNX models from the trained checkpoints, solvers compiled with
+# Emscripten (em++ and node on PATH, e.g. after sourcing emsdk_env), then checked against the
+# native solvers.
+demo:
+	$(PYTHON) scripts/export_demo.py --check
+	sh web/build.sh
+	node web/check_wasm.mjs
 
 figures:
 	$(PYTHON) scripts/make_figures.py

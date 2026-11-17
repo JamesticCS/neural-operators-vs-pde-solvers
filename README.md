@@ -5,6 +5,10 @@ neural operators (FNO, DeepONet, U-Net), written from scratch in PyTorch, are tr
 all of them under one protocol. The result is a map of where the learned models work,
 where they fail, and why, measured against solvers whose own error is known.
 
+**[Try it in your browser](https://jamesticcs.github.io/neural-operators-vs-solvers/)**: the
+C++ solvers compiled to WebAssembly and a trained FNO run side by side on test cases, or on an
+initial condition you draw.
+
 Everything here is reproducible from the configs in `experiments/`: data generation,
 training, every analysis and every figure. Decisions, and the changes to them, are logged
 with dates in [`experiments/GATES.md`](experiments/GATES.md), including the ones made
@@ -210,6 +214,7 @@ make data           # all datasets (core: minutes; Darcy reference solves: 2-3 h
 make train-all WORKERS=2
 make experiments    # every analysis -> experiments/results/*.json (E2 near the end, on an idle machine; the hybrid after it)
 make figures        # figures/ from the results
+make demo           # browser demo in docs/ (needs Emscripten; see the Makefile)
 ```
 
 Training queues skip runs that have already finished, so `make train-all` can be stopped and
@@ -228,7 +233,8 @@ pdebench/models/    FNO, DeepONet, U-Net (1D and 2D)
 pdebench/train.py   training, checkpoints, evaluation helpers
 pdebench/queue.py   runs a YAML list of training jobs in parallel, skipping finished ones
 experiments/        configs (*.yaml), analysis scripts (e*.py, contributions c*.py), results/*.json, GATES.md
-scripts/            make_figures.py, progress.py (live view of a training queue)
+scripts/            make_figures.py, progress.py (live view of a training queue), export_demo.py
+web/, docs/         browser demo: WASM entry points and build script; the page served by GitHub Pages
 figures/            generated figures and tables
 ```
 
