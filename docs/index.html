@@ -68,14 +68,14 @@
         ever saw one kind of input in training, and it shows.</li>
       <li>Both run on a single browser thread, one query at a time, so the timings are rough. The
         proper benchmarks (GPU, batches, all CPU cores) are in the
-        <a href="https://github.com/JamesticCS/neural-operators-vs-solvers#results">README</a>.</li>
+        <a href="https://github.com/JamesticCS/neural-operators-vs-pde-solvers#results">README</a>.</li>
     </ul>
     <p class="fine">The network is a Fourier neural operator, run with ONNX Runtime Web; the solver is the
       project's C++ code compiled to WebAssembly. Errors are relative L<sup>2</sup> on the 128-point grid
       (the 64-point solver is compared on its own grid). The starting states come from each equation's
       test set, and the reference is the stored test answer: exact for heat and inviscid Burgers, a
       converged fine-grid solve otherwise.
-      <a href="https://github.com/JamesticCS/neural-operators-vs-solvers">Source code</a>.</p>
+      <a href="https://github.com/JamesticCS/neural-operators-vs-pde-solvers">Source code</a>.</p>
   </section>
 </main>
 <div id="tip" class="tip" hidden></div>
